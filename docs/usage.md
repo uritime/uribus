@@ -54,3 +54,20 @@ referencje URN. Runtime zapisuje przekazane argumenty w zdarzeniu PLAN. Wynik mo
 zapisać w `UrnVault` przez handler z `store_result_in_vault=True` i skonfigurowany
 magazyn `vault=`. W aplikacji udostępnianej przez sieć tożsamość `actor` i role
 wyznacza warstwa uwierzytelnienia przed wywołaniem `bus.call`.
+
+## Zakres idempotencji
+
+W próbie HTTP 12 równoległych wywołań z tym samym kluczem obsłużyła jedna
+instancja `UriBus`. Powstała jedna para PLAN i LOG, a ponowienie po restarcie
+zwróciło te same identyfikatory.
+
+W rewizji URTLog użytej przez `uritime-uribus` 0.1.0 potwierdziliśmy dwie granice:
+
+- Po restarcie odczyt pokwitowania obejmuje 500 ostatnich zdarzeń URI Bus.
+  Po dopisaniu 498 zdarzeń powtórzenie zwróciło to samo pokwitowanie. Po dopisaniu
+  500 zdarzeń powtórzenie ponownie uruchomiło handler i zapisało nowe pokwitowanie.
+- Dwie instancje `UriBus` korzystające z tego samego magazynu wykonały równoległe
+  wywołania z identycznym kluczem osobno. Powstały dwie pary PLAN i LOG.
+
+Operacje zmieniające stan, które wymagają deduplikacji między instancjami lub po
+restarcie z dłuższą historią, muszą rozliczać powtórzenia w swoim systemie zapisu.
