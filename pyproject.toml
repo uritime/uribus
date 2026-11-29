@@ -14,5 +14,18 @@ dependencies = [
     "uritime-urtlog @ git+https://github.com/uritime/urtlog.git@3524b8ff66d94af8f2546395d5289b1fe00c68c6",
 ]
 
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.wellmanifest]
+standard = "0.20.168"
+revision = "b7d2de9ad8d1e993262d99cd92d89dfede23a116"
+gate = "project/governance-check.sh"
+
+[tool.pytest.ini_options]
+addopts = "-p wellmanifest_governance"
+pythonpath = ["."]
+testpaths = ["tests"]
