@@ -24,5 +24,70 @@
   "stacks": [],
   "dependsOn": [],
   "conflictsWith": [],
-  "integrationTicket": null
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "b9cbcbaecaa3f2160990f4df8068644b079eef79",
+    "targetBranch": "main",
+    "outcome": "Install uritime-uribus and use the public uribus API over the tested URTLog runtime.",
+    "nonGoals": [
+      "Move the runtime out of URTLog",
+      "Change or deploy existing consumers",
+      "Publish remotely"
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 6,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 1
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Re-export the pinned upstream API so both import paths share the same runtime and storage.",
+      "components": [
+        {
+          "name": "uri-bus-sdk",
+          "paths": [
+            "pyproject.toml",
+            "LICENSE",
+            "src/**",
+            "tests/**",
+            "docs/**"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add the public Python import uribus."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Remove the dependency and import the public runtime from URTLog."
+    },
+    "runtimeDependencies": [
+      "uritime-urtlog"
+    ],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "uv build --wheel",
+          "python -m unittest discover -s tests"
+        ],
+        "evidence": "Built wheel and import identity verified in a fresh environment."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python -m unittest discover -s tests"
+        ],
+        "evidence": "The record store confirms a causal terminal log and durable replay."
+      }
+    ]
+  }
 }

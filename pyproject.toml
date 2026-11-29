@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uritime-uribus"
+version = "0.1.0"
+description = "Reusable Python SDK for the URTime URI Bus runtime"
+readme = "docs/usage.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = [
+    "uritime-urtlog @ git+https://github.com/uritime/urtlog.git@3524b8ff66d94af8f2546395d5289b1fe00c68c6",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
