@@ -126,6 +126,14 @@ def test_since_until_sugar_and_sort_override():
     assert [row["event_id"] for row in result.rows] == ["evt-new"]
 
 
+def test_is_null_and_is_not_null():
+    rows = [record("evt-1", 1_700_000_000_000_000, run_id="run-1"), record("evt-2", 1_700_000_100_000_000, run_id=None)]
+    result = run_query(rows, "select event_id from records where run_id is null")
+    assert [row["event_id"] for row in result.rows] == ["evt-2"]
+    result = run_query(rows, "select event_id from records where run_id is not null")
+    assert [row["event_id"] for row in result.rows] == ["evt-1"]
+
+
 def test_dotted_metadata_and_star_projection():
     rows = [record("evt-1", 1_700_000_000_000_000)]
     result = run_query(rows, "select event_id, metadata.step_id from records")

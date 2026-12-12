@@ -94,7 +94,7 @@ print(format_rows(result.rows, "table"))
 ```
 
 The SQL subset is `select ... from ... where ... group by ... order by ...
-limit ...` with `= != > >= < <=`, `[not] in`, `[not] like`, `and/or/not`,
+limit ...` with `= != > >= < <=`, `[not] in`, `[not] like`, `is [not] null`, `and/or/not`,
 `now() - interval 24 hour`, and `since`/`until`. `urt_at`, `at`, `time` and
 `timestamp` compare as UTC microseconds; dotted paths such as
 `metadata.step_id` resolve through the record JSON. Aggregates `count`, `min`,

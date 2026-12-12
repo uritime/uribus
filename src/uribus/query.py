@@ -350,6 +350,14 @@ class _Parser:
             if operator == "<>":
                 operator = "!="
             return ("cmp", left, operator, self.parse_operand())
+        if self.at_keyword("is"):
+            self.take()
+            negated = False
+            if self.at_keyword("not"):
+                negated = True
+                self.take()
+            self.expect_keyword("null")
+            return ("is_null", left, negated)
         negated = False
         if self.at_keyword("not"):
             negated = True
@@ -530,6 +538,12 @@ def _render_expr(expression: tuple[Any, ...], params: list[Any], now: int) -> st
         params.append(_time_value(operand, now))
         operator = ">=" if kind == "since" else "<="
         return f"at_us {operator} ?"
+    if kind == "is_null":
+        left: Operand = expression[1]
+        negated: bool = expression[2]
+        if left.kind != "field":
+            raise QueryError("IS NULL requires a field")
+        return f"{_field_sql(str(left.value))} IS {'NOT ' if negated else ''}NULL"
     if kind == "cmp":
         left: Operand = expression[1]
         operator: str = expression[2]
