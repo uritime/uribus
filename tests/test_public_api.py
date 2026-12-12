@@ -1,0 +1,44 @@
+import unittest
+from contextlib import closing
+from tempfile import TemporaryDirectory
+
+import uribus
+import urtlog
+from uribus import URIBUS_SCHEMA, UriBus, UrtLogStore
+
+
+class PublicApiTest(unittest.TestCase):
+    def test_exports_share_the_urtlog_implementation(self):
+        for name in uribus.__all__:
+            with self.subTest(name=name):
+                self.assertIs(getattr(uribus, name), getattr(urtlog, name))
+
+    def test_plan_log_and_replay_after_reopening_the_store(self):
+        executions = []
+        uri = "proc://example/records/count"
+        call_options = {"actor": "user:test", "idempotency_key": "count-1"}
+
+        with TemporaryDirectory() as state:
+            with closing(UrtLogStore(state)) as store, closing(UriBus(store)) as bus:
+                def count(arguments, envelope):
+                    plan = store.get_record(envelope.causation_id)
+                    executions.append(plan.kind if plan else None)
+                    return {"count": len(arguments["items"])}
+
+                bus.register_handler(uri, count)
+                receipt = bus.call(uri, {"items": ["a", "b"]}, **call_options)
+                log = store.get_record(receipt["log_event_id"])
+                self.assertEqual(receipt["schema"], URIBUS_SCHEMA)
+                self.assertEqual(receipt["status"], "succeeded")
+                self.assertEqual(receipt["result"], {"count": 2})
+                self.assertEqual(executions, ["intent"])
+                self.assertEqual(log.kind, "log")
+                self.assertEqual(log.causation_id, receipt["plan_event_id"])
+                self.assertEqual(log.run_id, receipt["command_id"])
+
+            with closing(UrtLogStore(state)) as store, closing(UriBus(store)) as bus:
+                replay = bus.call(uri, {"items": ["a", "b"]}, **call_options)
+                self.assertTrue(replay["replayed"])
+                self.assertEqual(replay["log_event_id"], receipt["log_event_id"])
+                self.assertEqual(replay["result"], receipt["result"])
+                self.assertEqual(executions, ["intent"])

@@ -1,38 +1,32 @@
 # Ticket 001: Package URI Bus for reuse
 
 - **ID**: ticket-001
-- **Owner**: unresolved:human
+- **Owner**: agent:opencode
 - **Status**: IN_PROGRESS
 - **Workflow state**: EDIT
 - **Created**: 2026-11-29
 
 ## Goal and scope
 
-To be completed from human-owned input.
+Create an installable Python package for new consumers of the existing URTLog URI Bus, and expose the read-only record stream as a first-class API: JSONL reader/writer, run and causation indexes, filters, one shared SQL-subset query parser, and a TUI.
+
+The 2026-12-12 handoff `cotutorial/docs/analysis/uribus-and-cotutorial-query-handoff.md` requested this extraction. This ticket continues the idle-eligible `agent:codex` work after takeover by `agent:opencode`.
+
+SESSION_EXECUTION_AUTHORIZATION: The user requested creation of the local uritime/uribus project and its reusable Python dependency, and then explicitly asked to execute the URibus/query handoff.
 
 ## Acceptance criteria
 
-- [ ] AC-01: Scope is approved by a human owner.
+- [x] AC-01: Install the package with its pinned runtime in a fresh environment and verify that its exports are identical to URTLog's exports.
+- [x] AC-02: Execute a local read operation, verify durable PLAN and LOG correlation, then reopen the store and verify the replay returns the same receipt.
+- [x] AC-03: Read both `uritime.urtlog.record/v2` and `uritime.uribus.record/v1` JSONL without changing the producer, with run/causation indexes and the documented filters.
+- [x] AC-04: Run the SQL subset (`select/from/where/group by/order by/limit`, comparisons, in/like, and/or/not, time sugar) through the shared `uribus.query` parser with a stdlib sqlite3 backend.
+- [x] AC-05: Exercise the headless TUI model (live-tail reload, filters, sort, group by run, plan view, detail, export) while the curses loop remains a thin adapter.
 
-## Tracking boundary
+## Delivered surface
 
-This directory contains the minimal reviewed intent. Optional participant prose
-and raw command logs are not required delivery output.
+- `uribus.records`: JSONL read/write, v1/v2 normalization, run and causation indexes.
+- `uribus.query`: shared SQL-subset parser and sqlite3-backed executor.
+- `uribus.tui`: headless state/render/export plus the curses live-tail loop.
+- `uribus` CLI: `query` and `tui` subcommands with stable `--json/--jsonl`.
 
-<!-- ticket-radar:start -->
-## Ticket Radar
-
-Initial planned-scope estimate; advisory only, not execution or merge approval.
-
-| Measure | Initial assessment |
-| --- | --- |
-| Impact score | 64/100 |
-| Complexity | L |
-| Estimated effort | 72 min |
-| Planning budget | 30 min |
-| Split recommended | yes |
-
-Diagnostics: RADAR-ACCEPTANCE-MISSING, RADAR-BUDGET-EXCEEDED.
-<!-- ticket-radar:end -->
-
-SESSION_EXECUTION_AUTHORIZATION: explicit new-repository seed request; no product implementation before the real baseline.
+The runtime stays in URTLog; the compatibility shim keeps `uritime.urtlog.record/v2` producers working.

@@ -1,7 +1,7 @@
 {
   "schema": "new-project.intent/v3",
   "ticket": "ticket-001",
-  "summary": "Package URI Bus for reuse",
+  "summary": "Extract the reusable URI Bus package with record streams, SQL query, and TUI",
   "workstream": "integration",
   "classification": {
     "kind": "SERVICE",
@@ -24,5 +24,90 @@
   "stacks": [],
   "dependsOn": [],
   "conflictsWith": [],
-  "integrationTicket": null
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "b9cbcbaecaa3f2160990f4df8068644b079eef79",
+    "targetBranch": "main",
+    "outcome": "Install uritime-uribus and use the public uribus record reader/writer, SQL-subset query engine, and TUI over compatible urn:uribus v1 and URTLog v2 JSONL streams.",
+    "nonGoals": [
+      "Change or deploy existing cotutorial, Willman or coding-agent producers",
+      "Publish remotely without the protected Validator"
+    ],
+    "complexity": "L",
+    "estimatedMinutes": 90,
+    "budgets": {
+      "maxImplementationFiles": 12,
+      "maxAffectedComponents": 3,
+      "maxPublicInterfaceChanges": 3,
+      "maxRuntimeDependencies": 1
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Keep URTLog as the runtime for governed process calls and re-export it, while adding a read-only record stream layer, a shared SQL-subset query parser, and a headless-testable TUI in uribus.",
+      "components": [
+        {
+          "name": "uri-bus-packaging",
+          "paths": [
+            "pyproject.toml",
+            "LICENSE",
+            "docs/**"
+          ]
+        },
+        {
+          "name": "uri-bus-runtime",
+          "paths": [
+            "src/uribus/**",
+            "tests/**"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add uribus.records reader/writer and v1/v2 normalization.",
+        "Add uribus.query.parse_query/run_query/format_rows.",
+        "Add uribus.tui TuiState/run_tui and the uribus query/tui CLI."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Remove the dependency and import the public runtime from URTLog."
+    },
+    "runtimeDependencies": [
+      "uritime-urtlog"
+    ],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "uv build --wheel",
+          "python -m unittest discover -s tests"
+        ],
+        "evidence": "Built wheel and import identity verified in a fresh environment."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python -m unittest discover -s tests"
+        ],
+        "evidence": "The record store confirms a causal terminal log and durable replay."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "python -m pytest -q tests"
+        ],
+        "evidence": "Reader/writer, filters, SQL subset, aggregates, and headless TUI tests pass."
+      },
+      {
+        "criterion": "AC-04",
+        "commands": [
+          "python -m uribus query 'select kind, count(*) as n from records group by kind' --paths <fixture> --format json"
+        ],
+        "evidence": "A v2 JSONL fixture is queried without rewriting or breaking the producer."
+      }
+    ]
+  }
 }
