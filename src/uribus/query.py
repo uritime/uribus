@@ -28,18 +28,14 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 from .records import (
-    RecordError,
-    SUPPORTED_RECORD_SCHEMAS,
     expand_record_paths,
-    format_us,
     normalize_record,
-    now_us,
-    parse_time_us,
     read_records,
     record_repo,
     record_ticket,
     record_time_us,
 )
+from .time import TimeValueError, format_us, now_us, parse_time_us
 
 SUPPORTED_QUERY_ENGINES = ("sqlite", "duckdb", "clickhouse")
 SUPPORTED_OUTPUT_FORMATS = ("table", "json", "jsonl", "csv")
@@ -505,7 +501,7 @@ def _time_value(operand: Operand, now: int) -> int:
     if operand.kind == "literal":
         try:
             return parse_time_us(operand.value, now=now)
-        except RecordError as exc:
+        except TimeValueError as exc:
             raise QueryError(str(exc)) from exc
     raise QueryError("A time comparison requires a literal or now() expression")
 

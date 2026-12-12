@@ -9,11 +9,11 @@ the new schema explicitly.
 from __future__ import annotations
 
 import json
-import re
 from collections import OrderedDict
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Mapping, Sequence
+
+from .time import TimeValueError, format_us, parse_time_us
 
 URIBUS_RECORD_SCHEMA = "uritime.uribus.record/v1"
 LEGACY_RECORD_SCHEMA = "uritime.urtlog.record/v2"
@@ -41,71 +41,8 @@ _METADATA_ALIASES = {
     "ticket": ("metadata.ticket", "metadata.ticket_id", "metadata.ticket_ref"),
     "repo": ("repository", "metadata.repo", "metadata.repository"),
 }
-_INTERVAL_UNITS = {
-    "second": 1_000_000,
-    "seconds": 1_000_000,
-    "sec": 1_000_000,
-    "minute": 60 * 1_000_000,
-    "minutes": 60 * 1_000_000,
-    "min": 60 * 1_000_000,
-    "hour": 3600 * 1_000_000,
-    "hours": 3600 * 1_000_000,
-    "day": 86400 * 1_000_000,
-    "days": 86400 * 1_000_000,
-    "week": 7 * 86400 * 1_000_000,
-    "weeks": 7 * 86400 * 1_000_000,
-}
-_INTERVAL_RE = re.compile(
-    r"^\s*now\(\)\s*(?:-\s*interval\s+(\d+)\s+([A-Za-z]+))?\s*$",
-    re.IGNORECASE,
-)
-
-
 class RecordError(ValueError):
     """A JSONL line or record cannot be interpreted as a supported record."""
-
-
-def now_us() -> int:
-    return int(datetime.now(timezone.utc).timestamp() * 1_000_000)
-
-
-def format_us(ts_us: int | float | None) -> str | None:
-    if ts_us is None:
-        return None
-    dt = datetime.fromtimestamp(float(ts_us) / 1_000_000, tz=timezone.utc)
-    if dt.microsecond:
-        return dt.strftime("%Y-%m-%dT%H:%M:%S.%f").rstrip("0") + "Z"
-    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def parse_time_us(value: Any, *, now: int | None = None) -> int:
-    """Parse a time literal or ``now() - interval N unit`` sugar to microseconds."""
-    if isinstance(value, bool):
-        raise RecordError(f"Unsupported boolean time value: {value!r}")
-    if isinstance(value, (int, float)):
-        return int(value)
-    if isinstance(value, datetime):
-        dt = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-        return int(dt.astimezone(timezone.utc).timestamp() * 1_000_000)
-    text = str(value or "").strip()
-    match = _INTERVAL_RE.match(text)
-    if match:
-        base = now_us() if now is None else int(now)
-        amount = int(match.group(1) or 0)
-        unit = (match.group(2) or "second").lower()
-        delta = _INTERVAL_UNITS.get(unit)
-        if delta is None:
-            raise RecordError(f"Unsupported interval unit: {unit!r}")
-        return base - amount * delta
-    if text.endswith("Z"):
-        text = text[:-1] + "+00:00"
-    try:
-        dt = datetime.fromisoformat(text)
-    except ValueError as exc:
-        raise RecordError(f"Unsupported time value: {value!r}") from exc
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return int(dt.astimezone(timezone.utc).timestamp() * 1_000_000)
 
 
 def _deep_get(record: Mapping[str, Any], path: str) -> Any:
@@ -117,20 +54,20 @@ def _deep_get(record: Mapping[str, Any], path: str) -> Any:
     return current
 
 
-def record_ticket(record: Mapping[str, Any]) -> Any:
-    for path in _METADATA_ALIASES["ticket"]:
+def _alias_value(record: Mapping[str, Any], key: str) -> Any:
+    for path in _METADATA_ALIASES[key]:
         value = _deep_get(record, path)
         if value not in (None, ""):
             return value
     return None
+
+
+def record_ticket(record: Mapping[str, Any]) -> Any:
+    return _alias_value(record, "ticket")
 
 
 def record_repo(record: Mapping[str, Any]) -> Any:
-    for path in _METADATA_ALIASES["repo"]:
-        value = _deep_get(record, path)
-        if value not in (None, ""):
-            return value
-    return None
+    return _alias_value(record, "repo")
 
 
 def record_time_us(record: Mapping[str, Any]) -> int | None:
@@ -143,7 +80,7 @@ def record_time_us(record: Mapping[str, Any]) -> int | None:
     if at:
         try:
             return parse_time_us(at)
-        except RecordError:
+        except TimeValueError:
             return None
     return None
 

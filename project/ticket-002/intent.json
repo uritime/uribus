@@ -1,0 +1,141 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-002",
+  "summary": "Extract shared time, URI, record-builder and CLI components",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-002/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/**",
+    "pyproject.toml",
+    "src/**",
+    "tests/**"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "c3cf80c8ff1aff348410e651c92cfb3ea285628c",
+    "targetBranch": "main",
+    "outcome": "Publish reusable uribus.time, uribus.uri, uribus.record_builder and uribus.cli_common components and refactor the package to use them without changing record behavior.",
+    "nonGoals": [
+      "Change the cotutorial producer yet",
+      "Move the governed process bus out of URTLog",
+      "Publish remotely without protected review"
+    ],
+    "complexity": "L",
+    "estimatedMinutes": 60,
+    "budgets": {
+      "maxImplementationFiles": 15,
+      "maxAffectedComponents": 5,
+      "maxPublicInterfaceChanges": 3,
+      "maxRuntimeDependencies": 1
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Extract cohesive helpers from records/query/tui/cli into dedicated modules, keep re-exports for compatibility, and preserve the existing v1/v2 record envelope.",
+      "components": [
+        {
+          "name": "core-runtime",
+          "paths": [
+            "src/uribus/time.py",
+            "src/uribus/uri.py",
+            "src/uribus/records.py",
+            "src/uribus/query.py",
+            "src/uribus/tui.py",
+            "src/uribus/__init__.py"
+          ]
+        },
+        {
+          "name": "record-builder",
+          "paths": [
+            "src/uribus/record_builder.py"
+          ]
+        },
+        {
+          "name": "cli-common",
+          "paths": [
+            "src/uribus/cli_common.py",
+            "src/uribus/cli.py"
+          ]
+        },
+        {
+          "name": "tests",
+          "paths": [
+            "tests/**"
+          ]
+        },
+        {
+          "name": "docs",
+          "paths": [
+            "docs/**"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add uribus.time and uribus.uri helper modules.",
+        "Add uribus.record_builder.build_record.",
+        "Add uribus.cli_common query/TUI option helpers."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Remove the new modules and import the former helpers from records/query/tui/cli; the record envelope is unchanged."
+    },
+    "runtimeDependencies": [
+      "uritime-urtlog"
+    ],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python -m pytest -q tests/test_components.py tests/test_records_query.py tests/test_tui.py"
+        ],
+        "evidence": "Time roundtrip, interval sugar and existing query/TUI tests pass."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python -m pytest -q tests/test_components.py"
+        ],
+        "evidence": "URI decomposition and segment cleaning are covered."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "python -m pytest -q tests/test_components.py"
+        ],
+        "evidence": "Builder determinism, v1/v2 schema and redaction hook are covered."
+      },
+      {
+        "criterion": "AC-04",
+        "commands": [
+          "python -m pytest -q tests && python -m uribus query 'select count(*) as n from records' --stdin"
+        ],
+        "evidence": "Shared argparse and CLI smoke pass."
+      },
+      {
+        "criterion": "AC-05",
+        "commands": [
+          "python -m pytest -q tests",
+          "project/governance-check.sh"
+        ],
+        "evidence": "Full package suite and governance pass with the alias helper."
+      }
+    ]
+  }
+}
