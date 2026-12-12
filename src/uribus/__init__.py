@@ -51,3 +51,5 @@ __all__ = [
     "subject_matches",
     "urt_bus_subject",
 ]
+
+from . import query, records, tui  # noqa: E402,F401  (module surfaces; __all__ stays URTLog-identical)

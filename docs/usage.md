@@ -71,3 +71,55 @@ W rewizji URTLog użytej przez `uritime-uribus` 0.1.0 potwierdziliśmy dwie gran
 
 Operacje zmieniające stan, które wymagają deduplikacji między instancjami lub po
 restarcie z dłuższą historią, muszą rozliczać powtórzenia w swoim systemie zapisu.
+
+## Record streams, SQL query and TUI
+
+The package also reads append-only JSONL streams without moving the URTLog
+runtime. The reader accepts both `uritime.urtlog.record/v2` (existing
+producers) and `uritime.uribus.record/v1` (new writers). The writer emits v1
+and keeps every existing field, so adoption is reversible.
+
+```python
+from uribus.records import read_records, write_jsonl, record_index
+from uribus.query import query_paths, format_rows
+
+records = read_records(["~/.config/cotutorial/runs/*.uribus.jsonl"])
+print(record_index(records)["by_run"])
+
+result = query_paths(
+    ["~/.config/cotutorial/runs/*.uribus.jsonl"],
+    "select kind, count(*) as n from records where status = 'failed' group by kind order by n desc",
+)
+print(format_rows(result.rows, "table"))
+```
+
+The SQL subset is `select ... from ... where ... group by ... order by ...
+limit ...` with `= != > >= < <=`, `[not] in`, `[not] like`, `and/or/not`,
+`now() - interval 24 hour`, and `since`/`until`. `urt_at`, `at`, `time` and
+`timestamp` compare as UTC microseconds; dotted paths such as
+`metadata.step_id` resolve through the record JSON. Aggregates `count`, `min`,
+`max`, `sum` and `avg` are available. The only enforced engine is
+`sqlite`; `duckdb` and `clickhouse` are accepted as reserved seam values and
+fail closed with a clear message in this build.
+
+### CLI
+
+```bash
+uribus query "select event_id, status from records order by urt_at desc limit 20" \
+  --path ~/.config/cotutorial/runs --format table
+uribus query "select kind, count(*) as n from records group by kind" \
+  --path run.uribus.jsonl --jsonl
+uribus tui --path ~/.config/cotutorial/runs --group-by-run
+```
+
+`URIBUS_RECORD_PATH` supplies default paths (separated by the platform path
+separator). `--stdin` reads JSONL from standard input. Output formats are
+`table`, `json`, `jsonl` and `csv`; `--json`/`--jsonl` are stable aliases.
+
+### TUI
+
+`uribus.tui.TuiState` is headless: it owns filtering, sorting, grouping by
+run, selection, detail and export. `run_tui` is a thin curses adapter with a
+live tail reload, filter prompt, sort cycling, group toggle, detail pane and
+export. Controls: `j/k` move, `/` filter, `s` sort, `g` top, `G` bottom,
+`R` group by run, `Enter` detail, `e` export, `r` reload, `q` quit.
