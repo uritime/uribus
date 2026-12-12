@@ -85,12 +85,12 @@ standard input. The CLI exits `2` for an invalid query, engine or path.
 
 ## Protected publication
 
-Pull requests in this repository are expected to pass the protected
-`onedev/local-verify` context before the independent Validator decides
-publication. The repository is present in the deployed `uritime` account
-inventory, so the owner-group profile is the intended canary path.
+The explicit `uritime/uribus` OneDev profile is deployed. It installs the pinned
+URTLog runtime from the local PR mirror, installs this package without network
+dependencies, and then runs the package tests. The account inventory remains
+the discovery source; the explicit profile supplies the dependency installation
+that the generic owner-group profile lacks.
 
-This documentation-only change exists to keep a pull request open long enough
-for the coordinator to emit that check. If the check does not appear, the
-deployment owner must add an explicit `uritime/uribus` profile to the protected
-OneDev configuration and redeploy it before any further protected merge.
+This canary keeps the pull request open for the exact-head
+`onedev/local-verify` observation before the independent Validator decides
+publication.
