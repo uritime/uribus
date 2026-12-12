@@ -82,3 +82,15 @@ uribus tui --path runs --group-by-run
 
 `URIBUS_RECORD_PATH` supplies default paths; `--stdin` reads JSONL from
 standard input. The CLI exits `2` for an invalid query, engine or path.
+
+## Protected publication
+
+Pull requests in this repository are expected to pass the protected
+`onedev/local-verify` context before the independent Validator decides
+publication. The repository is present in the deployed `uritime` account
+inventory, so the owner-group profile is the intended canary path.
+
+This documentation-only change exists to keep a pull request open long enough
+for the coordinator to emit that check. If the check does not appear, the
+deployment owner must add an explicit `uritime/uribus` profile to the protected
+OneDev configuration and redeploy it before any further protected merge.
