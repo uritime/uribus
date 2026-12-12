@@ -135,6 +135,8 @@ def record_repo(record: Mapping[str, Any]) -> Any:
 
 def record_time_us(record: Mapping[str, Any]) -> int | None:
     raw = _deep_get(record, "urt.at_us")
+    if not isinstance(raw, (int, float)) or isinstance(raw, bool):
+        raw = record.get("at_us")
     if isinstance(raw, (int, float)) and not isinstance(raw, bool):
         return int(raw)
     at = _deep_get(record, "urt.at")

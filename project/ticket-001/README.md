@@ -20,7 +20,7 @@ SESSION_EXECUTION_AUTHORIZATION: The user requested creation of the local uritim
 - [x] AC-02: Execute a local read operation, verify durable PLAN and LOG correlation, then reopen the store and verify the replay returns the same receipt.
 - [x] AC-03: Read both `uritime.urtlog.record/v2` and `uritime.uribus.record/v1` JSONL without changing the producer, with run/causation indexes and the documented filters.
 - [x] AC-04: Run the SQL subset (`select/from/where/group by/order by/limit`, comparisons, in/like, and/or/not, time sugar) through the shared `uribus.query` parser with a stdlib sqlite3 backend.
-- [x] AC-05: Exercise the headless TUI model (live-tail reload, filters, sort, group by run, detail, export) while the curses loop remains a thin adapter.
+- [x] AC-05: Exercise the headless TUI model (live-tail reload, filters, sort, group by run, plan view, detail, export) while the curses loop remains a thin adapter.
 
 ## Delivered surface
 

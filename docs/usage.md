@@ -120,6 +120,7 @@ separator). `--stdin` reads JSONL from standard input. Output formats are
 
 `uribus.tui.TuiState` is headless: it owns filtering, sorting, grouping by
 run, selection, detail and export. `run_tui` is a thin curses adapter with a
-live tail reload, filter prompt, sort cycling, group toggle, detail pane and
-export. Controls: `j/k` move, `/` filter, `s` sort, `g` top, `G` bottom,
-`R` group by run, `Enter` detail, `e` export, `r` reload, `q` quit.
+live tail reload, filter prompt, sort cycling/prompt, group toggle, plan view,
+detail pane and export. Controls: `j/k` move, `/` filter, `s` sort, `o` sort
+prompt, `g` top, `G` bottom, `R` group by run, `p` plan view (`template ->
+intent -> log`), `Enter` detail, `e` export, `r` reload, `q` quit.

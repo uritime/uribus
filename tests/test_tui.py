@@ -37,6 +37,31 @@ def test_filter_sort_group_and_selection():
     assert state.selected == 1
 
 
+def test_plan_view_orders_template_intent_log():
+    rows = [
+        row("evt-t", 10, run_id="run-1"),
+        row("evt-i", 20, run_id="run-1"),
+        row("evt-l", 30, status="failed", run_id="run-1"),
+    ]
+    rows[0]["kind"] = "template"
+    rows[0]["status"] = "defined"
+    rows[1]["kind"] = "intent"
+    rows[1]["status"] = "planned"
+    rows[1]["causation_id"] = "evt-t"
+    rows[2]["kind"] = "log"
+    rows[2]["causation_id"] = "evt-i"
+    state = TuiState(rows=rows, sort="urt_at")
+    state.select(2)
+    lines = state.plan_lines()
+    assert lines[0] == "run: run-1"
+    assert lines[1] == "plan: template -> intent -> log"
+    rendered = "\n".join(lines)
+    assert rendered.index("[T]") < rendered.index("[I]") < rendered.index("[L]")
+    assert "caused by evt-i" in rendered
+    state.plan_view = True
+    assert any("plan: template -> intent -> log" in line for line in state.render(width=140, height=20))
+
+
 def test_detail_export_and_render(tmp_path: Path):
     rows = [row("evt-1", 10), row("evt-2", 20, status="failed")]
     state = TuiState(rows=rows, sort="-urt_at", source_label="test")

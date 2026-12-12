@@ -75,6 +75,7 @@ class TuiState:
     group_by_run: bool = False
     selected: int = 0
     detail: bool = False
+    plan_view: bool = False
     source_label: str = ""
     highlight_statuses: frozenset[str] = DEFAULT_HIGHLIGHT_STATUSES
     message: str = ""
@@ -91,6 +92,7 @@ class TuiState:
             sort=self.sort,
             group_by_run=self.group_by_run,
             detail=self.detail,
+            plan_view=self.plan_view,
             source_label=self.source_label,
             highlight_statuses=self.highlight_statuses,
             message=self.message,
@@ -142,6 +144,9 @@ class TuiState:
     def toggle_detail(self) -> None:
         self.detail = not self.detail
 
+    def toggle_plan(self) -> None:
+        self.plan_view = not self.plan_view
+
     def cycle_sort(self, direction: int = 1) -> None:
         sorts = list(DEFAULT_SORTS)
         try:
@@ -155,6 +160,37 @@ class TuiState:
 
     def is_failure(self, row: Mapping[str, Any]) -> bool:
         return str(row.get("status") or "").lower() in self.highlight_statuses
+
+    def plan_lines(self) -> list[str]:
+        """Render the selected run as a template -> intent -> log chain."""
+        row = self.selected_row()
+        if row is None:
+            return ["(no record selected)"]
+        run_id = row.get("run_id")
+        if run_id not in (None, ""):
+            rows = [item for item in self.rows if str(item.get("run_id") or "") == str(run_id)]
+        else:
+            rows = [row]
+        rows = apply_sort(rows, "urt_at")
+        markers = {"template": "T", "intent": "I", "log": "L", "trigger": "R", "sensor": "S"}
+        lines = [
+            f"run: {run_id or '(no run)'}",
+            "plan: template -> intent -> log",
+        ]
+        for item in rows:
+            kind = str(item.get("kind") or "")
+            marker = markers.get(kind, "?")
+            lines.append(
+                f"[{marker}] {item.get('urt_at') or '-'} "
+                f"{kind or '-':<8} {str(item.get('status') or '-'):<10} {item.get('event_id') or '-'}"
+            )
+            summary = str(item.get("summary") or "")
+            if summary:
+                lines.append(f"    {summary}")
+            causation = item.get("causation_id")
+            if causation:
+                lines.append(f"    caused by {causation}")
+        return lines
 
     def detail_lines(self) -> list[str]:
         row = self.selected_row()
@@ -186,6 +222,13 @@ class TuiState:
         if self.detail:
             lines.extend(line[:width] for line in self.detail_lines())
             return lines[:height]
+        if self.plan_view:
+            lines.extend(line[:width] for line in self.plan_lines())
+            lines.append(
+                "j/k move   / filter   s sort   o sort prompt   g group   p plan   Enter detail   e export   r reload   q quit"
+                + (f"   [{self.message}]" if self.message else "")
+            )
+            return lines[:height]
         table_widths = [24, 9, 10, 18, 34, max(10, width - 105)]
         header_line = _format_row(_TABLE_FIELDS, table_widths, width)
         lines.append(header_line)
@@ -216,7 +259,7 @@ class TuiState:
         if not visible:
             lines.append("(no records match the current filter)")
         lines.append(
-            "j/k move   / filter   s sort   g group   Enter detail   e export   r reload   q quit"
+            "j/k move   / filter   s sort   o sort prompt   g group   p plan   Enter detail   e export   r reload   q quit"
             + (f"   [{self.message}]" if self.message else "")
         )
         return lines[:height]
@@ -329,6 +372,27 @@ def run_tui(
                 state.cycle_sort()
             elif key == ord("R"):
                 state.toggle_group()
+            elif key == ord("p"):
+                state.toggle_plan()
+            elif key == ord("o"):
+                try:
+                    curses.curs_set(1)
+                except curses.error:
+                    pass
+                stdscr.timeout(-1)
+                stdscr.addnstr(height - 1, 0, "sort: ", max(0, width - 1))
+                try:
+                    text = stdscr.getstr(height - 1, min(6, max(0, width - 1)), max(1, width - 8)).decode("utf-8", "replace")
+                except curses.error:
+                    text = ""
+                stdscr.timeout(250)
+                try:
+                    curses.curs_set(0)
+                except curses.error:
+                    pass
+                if text.strip():
+                    state.sort = text.strip()
+                    state.selected = 0
             elif key in (10, 13, curses.KEY_ENTER):
                 state.toggle_detail()
             elif key == ord("r"):
