@@ -1,0 +1,83 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-003",
+  "summary": "Expose the shared reference normalizer",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-003/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/record_builder.py",
+    "tests/test_components.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "310f15bc07b922a2ebb61b69c1c3cbf77df1ef2f",
+    "targetBranch": "main",
+    "outcome": "Expose normalize_ref as a public uribus component and preserve the private alias for compatibility.",
+    "nonGoals": [
+      "Change builder output",
+      "Adopt cotutorial in this ticket"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 10,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 1
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Rename the private helper to a public name and keep a module-level compatibility alias.",
+      "components": [
+        {
+          "name": "record-builder",
+          "paths": [
+            "src/uribus/record_builder.py"
+          ]
+        },
+        {
+          "name": "tests",
+          "paths": [
+            "tests/test_components.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add uribus.record_builder.normalize_ref."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Restore the private name and remove the public alias."
+    },
+    "runtimeDependencies": [
+      "uritime-urtlog"
+    ],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python -m pytest -q tests"
+        ],
+        "evidence": "The full package suite passes."
+      }
+    ]
+  }
+}

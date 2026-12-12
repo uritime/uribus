@@ -47,7 +47,7 @@ _DEFAULT_LOG_TYPE = {
 _DEFAULT_ANCHOR = {"template": "template", "trigger": "reactive", "sensor": "sensor"}
 
 
-def _normalize_ref(ref: str | Mapping[str, Any], *, planned: bool) -> dict[str, Any]:
+def normalize_ref(ref: str | Mapping[str, Any], *, planned: bool) -> dict[str, Any]:
     if isinstance(ref, Mapping):
         urn = str(ref.get("urn") or "").strip()
         role = str(ref.get("role") or "primary")
@@ -63,6 +63,9 @@ def _normalize_ref(ref: str | Mapping[str, Any], *, planned: bool) -> dict[str, 
         "sensitivity": sensitivity,
         "planned": planned,
     }
+
+
+_normalize_ref = normalize_ref  # compatibility alias for earlier imports
 
 
 def _redact(value: Any, redact: Callable[[str], str] | None) -> Any:
@@ -121,8 +124,8 @@ def build_record(
     eff_log_type = log_type or _DEFAULT_LOG_TYPE[norm_kind]
     planned = norm_kind in {"intent", "template"}
     uri_obj = parse_uri_parts(uri)
-    in_refs = [_normalize_ref(ref, planned=planned) for ref in inputs]
-    out_refs = [_normalize_ref(ref, planned=planned) for ref in outputs]
+    in_refs = [normalize_ref(ref, planned=planned) for ref in inputs]
+    out_refs = [normalize_ref(ref, planned=planned) for ref in outputs]
     identifier = event_id or (
         "evt-"
         + hashlib.sha256(

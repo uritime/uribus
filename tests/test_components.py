@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 
 from uribus.cli_common import add_query_arguments, normalize_dash_values, query_options_from_args
-from uribus.record_builder import build_record
+from uribus.record_builder import build_record, normalize_ref
 from uribus.records import LEGACY_RECORD_SCHEMA, URIBUS_RECORD_SCHEMA, record_repo, record_ticket
 from uribus.time import format_us, now_us, parse_time_us, time_path
 from uribus.uri import clean_segment, parse_uri_parts
@@ -78,6 +78,9 @@ def test_record_aliases_and_cli_common():
     record = {"metadata": {"ticket_id": "ticket-7"}, "repository": "owner/repo"}
     assert record_ticket(record) == "ticket-7"
     assert record_repo(record) == "owner/repo"
+    assert normalize_ref("urn:test:x", planned=True) == {
+        "urn": "urn:test:x", "role": "primary", "digest": None, "sensitivity": "internal", "planned": True,
+    }
     parser = argparse.ArgumentParser()
     add_query_arguments(parser)
     args = parser.parse_args(normalize_dash_values(["select *", "--kind", "log", "--json", "--sort", "-urt_at", "--limit", "2"]))
