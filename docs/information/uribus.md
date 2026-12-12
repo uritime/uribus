@@ -82,3 +82,15 @@ uribus tui --path runs --group-by-run
 
 `URIBUS_RECORD_PATH` supplies default paths; `--stdin` reads JSONL from
 standard input. The CLI exits `2` for an invalid query, engine or path.
+
+## Protected publication
+
+The explicit `uritime/uribus` OneDev profile is deployed. It installs the pinned
+URTLog runtime from the local PR mirror, installs this package without network
+dependencies, and then runs the package tests. The account inventory remains
+the discovery source; the explicit profile supplies the dependency installation
+that the generic owner-group profile lacks.
+
+This canary keeps the pull request open for the exact-head
+`onedev/local-verify` observation before the independent Validator decides
+publication.
