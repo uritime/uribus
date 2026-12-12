@@ -23,6 +23,10 @@ parser, and a terminal UI.
 
 | Surface | Purpose |
 | --- | --- |
+| `uribus.time` | `now_us`, `format_us`, `time_path` and `parse_time_us` |
+| `uribus.uri` | `parse_uri_parts` and `clean_segment` |
+| `uribus.record_builder.build_record` | Canonical 5-mode builder with v1/v2 schema and an application redaction hook |
+| `uribus.cli_common` | Shared query/TUI argparse options, default paths and stdin reader |
 | `uribus.records.iter_jsonl` / `read_records` | Read v1/v2 JSONL with derived `at_us`, `ticket` and `repo` fields |
 | `uribus.records.write_jsonl` | Append or replace a JSONL stream, v1 by default |
 | `uribus.records.record_index` | Run and causation indexes by event id |

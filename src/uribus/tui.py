@@ -16,7 +16,6 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from .records import (
     expand_record_paths,
-    format_us,
     normalize_record,
     read_records,
     record_time_us,

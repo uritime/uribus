@@ -52,4 +52,4 @@ __all__ = [
     "urt_bus_subject",
 ]
 
-from . import query, records, tui  # noqa: E402,F401  (module surfaces; __all__ stays URTLog-identical)
+from . import cli_common, query, record_builder, records, time, tui, uri  # noqa: E402,F401  (module surfaces; __all__ stays URTLog-identical)
