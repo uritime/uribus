@@ -1,6 +1,6 @@
 # UriBus record streams, query and TUI
 
-`uritime-uribus` owns the reusable, read-only record layer over the existing
+`uribus` owns the reusable, read-only record layer over the existing
 URI Bus runtime. The governed process bus stays in `uritime-urtlog`; the
 package re-exports it and adds append-only JSONL streams, one SQL-subset
 parser, and a terminal UI.
