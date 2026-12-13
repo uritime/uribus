@@ -1,0 +1,86 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-007",
+  "summary": "feat(uribus): add HiL deployed status and actor timeline projection",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P1",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-007/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/hil.py",
+    "src/uribus/records.py",
+    "tests/test_hil_timeline.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "e79b75e33cfc3b686c92037cc3f03e7bdefa540a",
+    "targetBranch": "main",
+    "outcome": "Expose HiL lifecycle record construction and per-run actor timeline projection with deployed and awaiting_human status tracking across UriBus streams.",
+    "nonGoals": [
+      "Do not modify src/uribus/record_builder.py or tests/test_components.py."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 3,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Keep shared record_builder unchanged and build an additive HiL projection and builder module on top of uribus.record_builder and uribus.records.",
+      "components": [
+        {
+          "name": "uribus-hil-timeline",
+          "paths": [
+            "src/uribus/hil.py",
+            "src/uribus/records.py",
+            "tests/test_hil_timeline.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "uribus.hil / uribus.records: additive build_hil_record, hil_actor_timeline, HIL_STATUSES, HIL_STAGES"
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the ticket/007 commit; existing uribus modules remain unchanged."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONPATH=.:src /home/tom/.local/share/cotutorial/venv/bin/pytest tests/test_hil_timeline.py -q"
+        ],
+        "evidence": "test_build_hil_record_validates_canonical_actor_and_sets_stage_custody passes."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONPATH=.:src /home/tom/.local/share/cotutorial/venv/bin/pytest tests -q",
+          "./project/governance-check.sh",
+          "wellman check"
+        ],
+        "evidence": "Full uribus pytest suite, governance-check.sh, and wellman check pass."
+      }
+    ]
+  }
+}
