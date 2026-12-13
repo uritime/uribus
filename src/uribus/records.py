@@ -120,6 +120,9 @@ def normalize_record(record: Mapping[str, Any], *, strict: bool = True) -> dict[
     copied.setdefault("parent_run_id", None)
     copied.setdefault("event_id", "")
     copied.setdefault("causation_id", None)
+    actor_val = str(copied.get("actor") or "").strip()
+    if actor_val:
+        copied.setdefault("actor_kind", actor_val.split(":", 1)[0] if ":" in actor_val else "unknown")
     return copied
 
 
@@ -298,3 +301,13 @@ def filter_records(
             continue
         selected.append(record)
     return selected
+
+
+from .hil import (  # noqa: E402,F401
+    CANONICAL_ACTOR_RE,
+    HIL_STAGES,
+    HIL_STATUSES,
+    HIL_TIMELINE_SCHEMA,
+    build_hil_record,
+    hil_actor_timeline,
+)
