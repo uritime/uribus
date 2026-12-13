@@ -1,0 +1,87 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-010",
+  "summary": "Add goal.yaml and update README for uribus PyPI publication",
+  "workstream": "governance",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-010/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "README.md",
+    "goal.yaml"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "b379b98ac84843dd4d3730d20666a3f0177c9066",
+    "targetBranch": "main",
+    "outcome": "Add goal.yaml configured for publish-only/pull-request PyPI publication of uribus and update README.md package name from uritime-uribus to uribus.",
+    "nonGoals": [
+      "Alter Python runtime modules or packaging metadata under pyproject.toml"
+    ],
+    "complexity": "XS",
+    "estimatedMinutes": 10,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Configure goal.yaml with governance.delivery.allowed_modes [publish-only, pull-request] and dist/uribus-{version}* twine publish command, matching uritime/urtlog.",
+      "components": [
+        {
+          "name": "release-config",
+          "paths": [
+            "goal.yaml",
+            "README.md"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Remove goal.yaml and revert README.md."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -c \"import yaml; d=yaml.safe_load(open('goal.yaml')); assert d['project']['name']=='uribus'; assert 'publish-only' in d['governance']['delivery']['allowed_modes']\""
+        ],
+        "evidence": "goal.yaml configures governed publish-only PyPI publication for uribus and README.md references uribus."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python3 -m pytest -q tests"
+        ],
+        "evidence": "All uribus unit tests pass cleanly."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "./project/governance-check.sh --base origin/main"
+        ],
+        "evidence": "Governance check reports GOV-PASS with 0 errors and 0 warnings."
+      }
+    ]
+  }
+}
