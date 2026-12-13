@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import importlib.metadata
 import sys
+from pathlib import Path
 from typing import List, Optional
 
 from .cli_common import (
@@ -19,8 +21,19 @@ from .records import RecordError, expand_record_paths
 from .tui import run_tui
 
 
+def _resolve_version() -> str:
+    try:
+        return importlib.metadata.version("uribus")
+    except importlib.metadata.PackageNotFoundError:
+        version_file = Path(__file__).resolve().parents[2] / "VERSION"
+        if version_file.is_file():
+            return version_file.read_text(encoding="utf-8").strip()
+        return "0.0.0+unknown"
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="uribus", description="UriBus record streams: SQL query and live TUI")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {_resolve_version()}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_query = sub.add_parser("query", help="Run the shared SQL subset over JSONL streams")
