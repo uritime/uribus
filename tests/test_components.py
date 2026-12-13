@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import argparse
 
+import pytest
+
 from uribus.cli_common import add_query_arguments, normalize_dash_values, query_options_from_args
 from uribus.record_builder import build_record, normalize_ref
 from uribus.records import LEGACY_RECORD_SCHEMA, URIBUS_RECORD_SCHEMA, record_repo, record_ticket
@@ -89,3 +91,45 @@ def test_record_aliases_and_cli_common():
     assert options["sort"] == "-urt_at"
     assert options["limit"] == 2
     assert args.format == "json"
+
+
+def test_record_builder_contract_kind_is_transparent_and_inert():
+    digest = "sha256:" + "a" * 64
+    record = build_record(
+        kind="contract",
+        uri="contract://wellmanifest/demo/v1",
+        status="active",
+        metadata={"contract": {
+            "id": "demo",
+            "digest": digest,
+            "parties": ["human:tom", "bot:validator"],
+            "terms": ["urn:uritime:contract:demo-terms"],
+            "effective": "2026-12-13T00:00:00Z",
+            "expires": "2026-12-14T00:00:00Z",
+        }},
+        at_us=1_700_000_000_000_000,
+    )
+    assert record["kind"] == "contract"
+    assert record["status"] == "active"
+    assert record["stage"] == "ratified"
+    assert record["log_type"] == "contract"
+    assert record["summary"] == "CONTRACT demo"
+    assert "CONTRACT(id=demo" in record["dsl"]
+    assert "parties=human:tom|bot:validator" in record["dsl"]
+
+
+def test_record_builder_contract_rejects_missing_or_invalid_metadata():
+    with pytest.raises(ValueError, match="metadata\\['contract'\\]"):
+        build_record(kind="contract", uri="contract://wellmanifest/demo/v1")
+    with pytest.raises(ValueError, match="sha256 digest"):
+        build_record(
+            kind="contract",
+            uri="contract://wellmanifest/demo/v1",
+            metadata={"contract": {"id": "demo", "digest": "bad", "parties": ["human:tom"]}},
+        )
+    with pytest.raises(ValueError, match="at least one party"):
+        build_record(
+            kind="contract",
+            uri="contract://wellmanifest/demo/v1",
+            metadata={"contract": {"id": "demo", "digest": "sha256:" + "a" * 64, "parties": []}},
+        )
