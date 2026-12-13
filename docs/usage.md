@@ -1,27 +1,29 @@
 # URI Bus dla projektów Python
 
-`uritime-uribus` udostępnia publiczny import `uribus`. Klasa `uribus.UriBus`
+`uribus` udostępnia publiczny import `uribus`. Klasa `uribus.UriBus`
 i typy protokołu pochodzą bezpośrednio z URTLog. Aplikacja rejestruje własne
 operacje, a runtime zapisuje powiązane zdarzenia PLAN i LOG w `UrtLogStore`.
 Dotychczasowy import `urtlog.UriBus` wskazuje na tę samą klasę.
 
 ## Instalacja
 
-Pakiet wymaga Pythona 3.11 lub nowszego oraz Gita. Z katalogu zawierającego
-`pyproject.toml` można zainstalować go w bieżącym środowisku:
+Pakiet wymaga Pythona 3.11 lub nowszego. Z PyPI można zainstalować go poleceniem:
+
+```bash
+python -m pip install uribus
+```
+
+Z katalogu zawierającego `pyproject.toml` można zainstalować go lokalnie:
 
 ```bash
 python -m pip install .
 ```
 
-W innym projekcie lokalnym wpis `uritime-uribus @ file:///absolutna/sciezka/do/uribus`
+W innym projekcie lokalnym wpis `uribus @ file:///absolutna/sciezka/do/uribus`
 w `project.dependencies` może wskazywać katalog zawierający `pyproject.toml`.
-Zapis zależności w projekcie współdzielonym może wskazać pełny SHA w Git po
-opublikowaniu repozytorium.
 
-Metadane pakietu wskazują konkretną rewizję publicznego repozytorium URTLog.
-Instalator pobiera ją przez HTTPS. Jeżeli aplikacja ma już własny pin
-`uritime-urtlog`, użyj tej samej rewizji w obu zależnościach.
+Metadane pakietu wskazują `uritime-urtlog>=0.4.3` z PyPI. Jeżeli aplikacja
+ma już własny pin `uritime-urtlog`, użyj zgodnej wersji `>=0.4.3`.
 
 ## Pierwsza operacja
 
@@ -61,7 +63,7 @@ W próbie HTTP 12 równoległych wywołań z tym samym kluczem obsłużyła jedn
 instancja `UriBus`. Powstała jedna para PLAN i LOG, a ponowienie po restarcie
 zwróciło te same identyfikatory.
 
-W rewizji URTLog użytej przez `uritime-uribus` 0.1.0 potwierdziliśmy dwie granice:
+W wersji `uribus` 0.1.0 (z `uritime-urtlog>=0.4.3`) potwierdziliśmy dwie granice:
 
 - Po restarcie odczyt pokwitowania obejmuje 500 ostatnich zdarzeń URI Bus.
   Po dopisaniu 498 zdarzeń powtórzenie zwróciło to samo pokwitowanie. Po dopisaniu
