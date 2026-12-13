@@ -37,8 +37,24 @@ class PublicApiTest(unittest.TestCase):
                 self.assertEqual(log.run_id, receipt["command_id"])
 
             with closing(UrtLogStore(state)) as store, closing(UriBus(store)) as bus:
+                # Re-authorize the handler after reopening the store per BUS-02.
+                bus.register_handler(uri, count)
                 replay = bus.call(uri, {"items": ["a", "b"]}, **call_options)
                 self.assertTrue(replay["replayed"])
                 self.assertEqual(replay["log_event_id"], receipt["log_event_id"])
                 self.assertEqual(replay["result"], receipt["result"])
                 self.assertEqual(executions, ["intent"])
+
+    def test_replay_after_reopening_without_handler_fails_closed(self):
+        uri = "proc://example/records/count"
+        call_options = {"actor": "user:test", "idempotency_key": "count-fail-closed-1"}
+
+        with TemporaryDirectory() as state:
+            with closing(UrtLogStore(state)) as store, closing(UriBus(store)) as bus:
+                bus.register_handler(uri, lambda args, _env: {"count": len(args["items"])})
+                receipt = bus.call(uri, {"items": ["a"]}, **call_options)
+                self.assertEqual(receipt["status"], "succeeded")
+
+            with closing(UrtLogStore(state)) as store, closing(UriBus(store)) as bus:
+                with self.assertRaises(urtlog.UriBusNotFoundError):
+                    bus.call(uri, {"items": ["a"]}, **call_options)
