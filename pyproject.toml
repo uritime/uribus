@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 dependencies = [
-    "uritime-urtlog @ git+https://github.com/uritime/urtlog.git@3524b8ff66d94af8f2546395d5289b1fe00c68c6",
+    "uritime-urtlog @ git+https://github.com/uritime/urtlog.git@f3a52c8ae4f9eb1b1cdd72522b949f010f4fb181",
 ]
 
 [project.optional-dependencies]
