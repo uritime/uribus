@@ -18,6 +18,7 @@ from .cli_common import (
     query_options_from_args,
 )
 from .fluctuations import analyze_stream_fluctuations
+from .live_client import DEFAULT_URIBUS_API_URL, call_uribus_procedure
 from .query import format_rows, query_paths, run_query
 from .records import RecordError, expand_record_paths, read_records
 from .tui import run_tui
@@ -53,6 +54,21 @@ def _build_parser() -> argparse.ArgumentParser:
     p_audit.add_argument("--long-hours", type=int, default=24)
     p_audit.add_argument("--min-samples", type=int, default=5)
     p_audit.add_argument("--format", choices=("json", "text"), default="json")
+
+    p_call = sub.add_parser("call", help="Invoke a live loopback UriBus procedure")
+    p_call.add_argument("uri")
+    p_call.add_argument("--arg-json", default="{}")
+    p_call.add_argument("--api-url", default=DEFAULT_URIBUS_API_URL)
+    p_call.add_argument("--principal", default="uribus:cli")
+    p_call.add_argument("--timeout", type=float, default=15.0)
+
+    p_scope = sub.add_parser("scope", help="Read or update live hierarchical wellmanifest/scope standards")
+    p_scope.add_argument("action", choices=("get", "set"))
+    p_scope.add_argument("scope_uri")
+    p_scope.add_argument("--profile-json", default="{}")
+    p_scope.add_argument("--api-url", default=DEFAULT_URIBUS_API_URL)
+    p_scope.add_argument("--principal", default="uribus:cli")
+    p_scope.add_argument("--timeout", type=float, default=15.0)
     return parser
 
 
@@ -118,7 +134,22 @@ def main(argv: Optional[List[str]] = None) -> int:
                     f"anomalies={[a['code'] for a in report['anomalies']]}"
                 )
             return 0
-    except (RecordError, ValueError) as exc:
+        if args.command == "call":
+            raw_args = json.loads(args.arg_json)
+            if not isinstance(raw_args, dict):
+                raise ValueError("--arg-json must decode to a JSON object")
+            print(json.dumps(call_uribus_procedure(args.api_url, args.uri, raw_args, principal=args.principal, timeout_seconds=args.timeout), indent=2, ensure_ascii=False))
+            return 0
+        if args.command == "scope":
+            profile = json.loads(args.profile_json)
+            if not isinstance(profile, dict):
+                raise ValueError("--profile-json must decode to a JSON object")
+            profile["scope_uri"] = args.scope_uri
+            uri = "proc://uribus/scope/standards/get" if args.action == "get" else "proc://uribus/scope/standards/set"
+            call_args = {"scope_uri": args.scope_uri} if args.action == "get" else profile
+            print(json.dumps(call_uribus_procedure(args.api_url, uri, call_args, principal=args.principal, timeout_seconds=args.timeout), indent=2, ensure_ascii=False))
+            return 0
+    except (RecordError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
         print(f"uribus: {exc}", file=sys.stderr)
         return 2
     return 1
