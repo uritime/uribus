@@ -52,4 +52,6 @@ __all__ = [
     "urt_bus_subject",
 ]
 
-from . import cli_common, query, record_builder, records, time, tui, uri  # noqa: E402,F401  (module surfaces; __all__ stays URTLog-identical)
+from . import cli_common, fluctuations, query, record_builder, records, time, tui, uri  # noqa: E402,F401  (module surfaces; __all__ stays URTLog-identical)
+from .fluctuations import analyze_stream_fluctuations  # noqa: E402,F401
+from .records import upcast_record  # noqa: E402,F401

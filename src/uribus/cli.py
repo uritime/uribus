@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.metadata
+import json
 import sys
 from pathlib import Path
 from typing import List, Optional
@@ -16,8 +17,9 @@ from .cli_common import (
     normalize_dash_values,
     query_options_from_args,
 )
+from .fluctuations import analyze_stream_fluctuations
 from .query import format_rows, query_paths, run_query
-from .records import RecordError, expand_record_paths
+from .records import RecordError, expand_record_paths, read_records
 from .tui import run_tui
 
 
@@ -41,6 +43,16 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_tui = sub.add_parser("tui", help="Live-tail JSONL streams in a terminal UI")
     add_tui_arguments(p_tui)
+
+    p_audit = sub.add_parser("audit", help="Analyze short- vs long-term traffic fluctuations and schema drift")
+    p_audit.add_argument("--path", "--paths", dest="paths", action="append", default=[])
+    p_audit.add_argument("--stdin", action="store_true")
+    p_audit.add_argument("--scope", dest="scope_prefix", default=None)
+    p_audit.add_argument("--event-type", default=None)
+    p_audit.add_argument("--short-minutes", type=int, default=60)
+    p_audit.add_argument("--long-hours", type=int, default=24)
+    p_audit.add_argument("--min-samples", type=int, default=5)
+    p_audit.add_argument("--format", choices=("json", "text"), default="json")
     return parser
 
 
@@ -78,6 +90,34 @@ def main(argv: Optional[List[str]] = None) -> int:
                 export_path=args.export,
                 title=args.title,
             )
+        if args.command == "audit":
+            paths = list(args.paths) or default_record_paths()
+            if args.stdin and paths:
+                parser.error("--stdin cannot be combined with --path")
+            if args.stdin:
+                recs = load_stdin_records()
+            elif paths:
+                recs = read_records(paths, strict=False)
+            else:
+                parser.error("Provide --path, --stdin, or URIBUS_RECORD_PATH")
+                return 2
+            report = analyze_stream_fluctuations(
+                recs,
+                scope_prefix=args.scope_prefix,
+                event_type=args.event_type,
+                short_window_seconds=args.short_minutes * 60,
+                long_window_seconds=args.long_hours * 3600,
+                min_samples=args.min_samples,
+            )
+            if args.format == "json":
+                print(json.dumps(report, indent=2, ensure_ascii=False))
+            else:
+                print(
+                    f"scope={report['scope_prefix'] or '*'} matched={report['records_matched']} "
+                    f"short_err={report['short_window']['error_rate']} long_err={report['long_window']['error_rate']} "
+                    f"anomalies={[a['code'] for a in report['anomalies']]}"
+                )
+            return 0
     except (RecordError, ValueError) as exc:
         print(f"uribus: {exc}", file=sys.stderr)
         return 2
