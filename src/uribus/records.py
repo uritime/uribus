@@ -17,7 +17,16 @@ from .time import TimeValueError, format_us, parse_time_us
 
 URIBUS_RECORD_SCHEMA = "uritime.uribus.record/v1"
 LEGACY_RECORD_SCHEMA = "uritime.urtlog.record/v2"
-SUPPORTED_RECORD_SCHEMAS = (URIBUS_RECORD_SCHEMA, LEGACY_RECORD_SCHEMA)
+TICKET_ENVELOPE_SCHEMA = "uritime.uribus.ticket-envelope/v1"
+TICKET_BRIEF_SCHEMA = "uritime.uribus.ticket-brief/v1"
+CONTINUOUS_AUDIT_SCHEMA = "uritime.uribus.continuous-audit/v1"
+SUPPORTED_RECORD_SCHEMAS = (
+    URIBUS_RECORD_SCHEMA,
+    LEGACY_RECORD_SCHEMA,
+    TICKET_ENVELOPE_SCHEMA,
+    TICKET_BRIEF_SCHEMA,
+    CONTINUOUS_AUDIT_SCHEMA,
+)
 
 _TIME_FIELDS = frozenset({"urt_at", "at", "time", "timestamp", "urt.at"})
 _CORE_COLUMNS = (
@@ -30,6 +39,9 @@ _CORE_COLUMNS = (
     "parent_run_id",
     "ticket",
     "repo",
+    "scope_uri",
+    "event_type",
+    "anomaly_class",
     "uri",
     "summary",
     "actor",
@@ -38,8 +50,11 @@ _CORE_COLUMNS = (
     "causation_id",
 )
 _METADATA_ALIASES = {
-    "ticket": ("metadata.ticket", "metadata.ticket_id", "metadata.ticket_ref"),
-    "repo": ("repository", "metadata.repo", "metadata.repository"),
+    "ticket": ("ticket", "metadata.ticket", "metadata.ticket_id", "metadata.ticket_ref", "canonical.ticket_id"),
+    "repo": ("repository", "metadata.repo", "metadata.repository", "canonical.repository"),
+    "scope_uri": ("scope_uri", "metadata.scope_uri", "scope", "canonical.scope_uri"),
+    "event_type": ("event_type", "metadata.event_type", "log_type", "kind"),
+    "anomaly_class": ("anomaly_class", "metadata.anomaly_class", "anomaly.anomaly_class"),
 }
 class RecordError(ValueError):
     """A JSONL line or record cannot be interpreted as a supported record."""
@@ -109,6 +124,15 @@ def normalize_record(record: Mapping[str, Any], *, strict: bool = True) -> dict[
     repo = record_repo(copied)
     if repo is not None:
         copied.setdefault("repo", repo)
+    scope_uri = _alias_value(copied, "scope_uri")
+    if scope_uri is not None:
+        copied.setdefault("scope_uri", scope_uri)
+    event_type = _alias_value(copied, "event_type")
+    if event_type is not None:
+        copied.setdefault("event_type", event_type)
+    anomaly_class = _alias_value(copied, "anomaly_class")
+    if anomaly_class is not None:
+        copied.setdefault("anomaly_class", anomaly_class)
     summary = copied.get("summary")
     if summary is None:
         copied["summary"] = ""
@@ -131,6 +155,72 @@ def to_uribus_record(record: Mapping[str, Any]) -> dict[str, Any]:
     copied = normalize_record(record)
     copied["schema"] = URIBUS_RECORD_SCHEMA
     return copied
+
+
+_DEFAULT_STATE_ALIASES: dict[str, str] = {
+    "cancelled": "canceled",
+    "completed": "done",
+    "closed": "done",
+    "active": "in_progress",
+    "in-progress": "in_progress",
+    "pending": "open",
+}
+_CANONICAL_STATES = frozenset({"open", "in_progress", "blocked", "review", "done", "canceled", "unknown"})
+
+
+def upcast_record(
+    record: Mapping[str, Any],
+    *,
+    field_aliases: Mapping[str, str] | None = None,
+    state_aliases: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    """Losslessly upcast any heterogeneous record/ticket payload with preserved_extensions and drift_fields."""
+    if not isinstance(record, Mapping):
+        raise RecordError("A record must be a JSON object")
+    working = dict(record)
+    if isinstance(working.get("api_body"), Mapping):
+        for k, v in working["api_body"].items():
+            working.setdefault(str(k), v)
+
+    aliases = dict(field_aliases or {})
+    mapped: dict[str, Any] = {}
+    for k, v in working.items():
+        canon = aliases.get(str(k), str(k))
+        if canon not in mapped or mapped[canon] in (None, "", []):
+            mapped[canon] = v
+
+    normalized = normalize_record(mapped, strict=False)
+    drift_fields: list[str] = []
+    merged_states = dict(_DEFAULT_STATE_ALIASES)
+    if state_aliases:
+        merged_states.update({str(k).casefold(): str(v) for k, v in state_aliases.items()})
+
+    raw_state = str(mapped.get("state") or normalized.get("status") or "").strip()
+    if raw_state:
+        canon_state = merged_states.get(raw_state.casefold(), raw_state.casefold())
+        if canon_state not in _CANONICAL_STATES:
+            drift_fields.append(f"state:{raw_state}")
+            canon_state = "unknown"
+        normalized["canonical_state"] = canon_state
+
+    if not normalized.get("scope_uri") and normalized.get("repo") and "/" in str(normalized["repo"]):
+        owner, name = str(normalized["repo"]).split("/", 1)
+        normalized["scope_uri"] = f"scope://github/{owner.lower()}/{name.lower()}"
+
+    known = set(_CORE_COLUMNS) | {
+        "urt", "urt_at", "at_us", "inputs", "outputs", "metadata", "custody",
+        "owner_principal", "sensitivity", "repository", "actor_kind", "dsl",
+        "canonical", "anomaly", "api_body", "state", "uri_raw",
+    }
+    preserved = {
+        k: v for k, v in working.items()
+        if k not in known and aliases.get(k, k) not in known
+    }
+    if preserved:
+        drift_fields.extend(f"ext:{k}" for k in sorted(preserved))
+    normalized["preserved_extensions"] = preserved
+    normalized["drift_fields"] = drift_fields
+    return normalized
 
 
 def expand_record_paths(paths: Iterable[str | Path]) -> list[Path]:
