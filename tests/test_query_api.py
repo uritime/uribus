@@ -1,0 +1,82 @@
+import json
+
+import pytest
+
+from uribus.query import QueryError, query_paths, run_query
+from uribus.query_api import prepare_query, query_request
+from uribus.records import RecordError, URIBUS_RECORD_SCHEMA, read_records
+
+
+@pytest.fixture
+def paths(tmp_path):
+    paths = [tmp_path / f"{n}.uribus.jsonl" for n in range(2)]
+    for i, path in enumerate(paths):
+        rows = [
+            {"schema": URIBUS_RECORD_SCHEMA, "event_id": f"{i}-{j}", "run_id": "demo",
+             "status": "ok", "metadata": {"ticket": "test"}, "urt": {"at_us": 100 + j}}
+            for j in range(3)
+        ]
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    return paths
+
+
+@pytest.mark.parametrize("sql", ["select *", "select status, count(*) group by status",
+                                 "select event_id, metadata.ticket order by event_id desc limit 2"])
+def test_streamed_files_preserve_native_rows(paths, sql):
+    expected = run_query(read_records(paths), sql)
+    result = query_paths(iter([*paths, paths[0]]), sql)
+    assert result.rows == expected.rows
+    assert result.record_count == 6
+
+
+def test_limit_does_not_skip_strict_validation(paths):
+    paths[1].write_text("bad json\n", encoding="utf-8")
+    with pytest.raises(RecordError, match=r"1\.uribus\.jsonl:1: invalid JSON"):
+        query_paths(paths, "select * limit 1")
+
+
+def test_jsonl_ingest_is_streamed_once(paths, monkeypatch):
+    from uribus import query
+
+    original_iter = query.iter_jsonl
+    original_ticket = query.record_ticket
+    inserted = []
+
+    def rows(path):
+        for row in original_iter(path):
+            yield row
+            assert inserted[-1] == row["event_id"]
+
+    def ticket(row):
+        inserted.append(row["event_id"])
+        return original_ticket(row)
+
+    monkeypatch.setattr(query, "iter_jsonl", rows)
+    monkeypatch.setattr(query, "record_ticket", ticket)
+    result = query_paths(paths, "select event_id limit 1")
+    assert result.record_count == len(inserted) == 6
+
+
+def test_apifit_query_preview_and_native_execution(paths):
+    pytest.importorskip("apifit")
+    args = {"runId": "demo", "query": "select event_id limit 2", "status": ["ok"]}
+    plan = prepare_query(args)
+    assert plan["executed"] is False
+    assert plan["request"]["params"] == {"name": "uribus_query",
+        "arguments": {"run_id": "demo", "sql": args["query"], "status": ["ok"]}}
+    assert query_request(paths, args).rows == query_paths(paths, args["query"], run_id="demo").rows
+    assert query_request(paths, {**args, "limit": 1}).rows == [{"event_id": "0-0"}]
+    assert query_request(paths, {"sql": "select * limit 0", "limit": 3}).rows == []
+    assert prepare_query({})["request"]["params"]["arguments"]["limit"] == 1000
+    with pytest.raises(QueryError):
+        prepare_query({"sql": "delete from records"})
+
+
+@pytest.mark.parametrize("arguments", [
+    {"paths": ["other"]}, {"engine": "remote"}, {"limit": -1}, {"limit": True},
+    {"limit": 1001}, {"run_id": "a", "runId": "b"}, {"sql": "select *", "query": "select status"},
+])
+def test_invalid_requests_fail_before_file_selection(arguments):
+    apifit = pytest.importorskip("apifit")
+    with pytest.raises(apifit.Incompatible):
+        query_request(["nonexistent"], arguments)

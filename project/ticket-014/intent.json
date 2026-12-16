@@ -1,0 +1,86 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-014",
+  "summary": "Stream CoTutorial UriBus queries and adapt read-only query requests through ApiFit",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-014/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/query.py",
+    "src/uribus/query_api.py",
+    "tests/test_query_api.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "973d73f4be6f88a837f7d6d3b6e2eb0bce044075",
+    "targetBranch": "main",
+    "outcome": "Stream CoTutorial UriBus queries and adapt read-only query requests through ApiFit",
+    "nonGoals": [
+      "No remote inference, shell execution, GitHub sync, or publication of any wheel."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 40,
+    "budgets": {
+      "maxImplementationFiles": 3,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 1
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Stream JSONL and build query rows once. Adapt CoTutorial filter requests through an optional read-only ApiFit interface with caller-owned paths.",
+      "components": [
+        {
+          "name": "cotutorial",
+          "paths": [
+            "src/uribus/query.py",
+            "src/uribus/query_api.py",
+            "tests/test_query_api.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Stream CoTutorial UriBus queries and adapt read-only query requests through ApiFit"
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert this ticket to restore the previous interface."
+    },
+    "runtimeDependencies": [
+      "apifit==0.4.1 (optional local pilot for Python 3.11+)"
+    ],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python -m pytest -q tests/test_query_api.py"
+        ],
+        "evidence": "Preserve query result shape, filtering, strict errors and order across many files while limiting Python memory."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python -m pytest -q tests/test_query_api.py"
+        ],
+        "evidence": "Validate query argument mapping, refuse unknown options and keep file selection outside transported payloads."
+      }
+    ]
+  }
+}

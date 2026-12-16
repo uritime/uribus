@@ -23,14 +23,15 @@ import io
 import json
 import re
 import sqlite3
+from contextlib import closing
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Iterable, Iterator, Mapping, Sequence
 
 from .records import (
     expand_record_paths,
     normalize_record,
-    read_records,
+    iter_jsonl,
     record_repo,
     record_ticket,
     record_time_us,
@@ -624,8 +625,18 @@ def _filter_expressions(
     return expressions
 
 
-def _build_table(records: Iterable[Mapping[str, Any]]) -> tuple[sqlite3.Connection, int]:
-    connection = sqlite3.connect(":memory:")
+@dataclass(frozen=True)
+class _JsonlRecords:
+    """Only iter_jsonl may supply already normalized, strictly checked rows."""
+
+    paths: list[Path]
+
+    def __iter__(self) -> Iterator[dict[str, Any]]:
+        for path in self.paths:
+            yield from iter_jsonl(path)
+
+
+def _build_table(connection: sqlite3.Connection, records: Iterable[Mapping[str, Any]]) -> int:
     connection.row_factory = sqlite3.Row
     connection.execute(
         """
@@ -653,8 +664,10 @@ def _build_table(records: Iterable[Mapping[str, Any]]) -> tuple[sqlite3.Connecti
         """
     )
     count = 0
-    for index, raw in enumerate(records):
-        record = normalize_record(raw, strict=False)
+    normalized = records if isinstance(records, _JsonlRecords) else (
+        normalize_record(raw, strict=False) for raw in records
+    )
+    for index, record in enumerate(normalized):
         uri = record.get("uri")
         if not isinstance(uri, str):
             uri = record.get("uri_raw")
@@ -691,7 +704,7 @@ def _build_table(records: Iterable[Mapping[str, Any]]) -> tuple[sqlite3.Connecti
         )
         count += 1
     connection.commit()
-    return connection, count
+    return count
 
 
 def _apply_overrides(
@@ -722,6 +735,49 @@ def _apply_overrides(
         order_by=order_by,
         limit=plan.limit if limit is None else int(limit),
     )
+
+
+def _compile_select(effective: QueryPlan, effective_now: int) -> tuple[str, list[Any], list[SelectItem]]:
+    """Compile the restricted grammar before opening any records."""
+    params: list[Any] = []
+    if any(item.star for item in effective.select) and effective.group_by:
+        raise QueryError("SELECT * cannot be combined with GROUP BY")
+    selected: list[SelectItem] = list(effective.select)
+    if effective.group_by and not any(item.aggregate for item in selected):
+        selected.append(SelectItem(expression="COUNT(*)", alias="count", aggregate="count", argument="*"))
+    select_parts: list[str] = []
+    for item in selected:
+        if item.star:
+            select_parts.append("record")
+        elif item.aggregate:
+            argument = item.argument or "*"
+            if item.aggregate == "count" and argument == "*":
+                expression_sql = "COUNT(*)"
+            else:
+                expression_sql = f"{item.aggregate.upper()}({_field_sql(argument)})"
+            select_parts.append(f'{expression_sql} AS "{item.alias}"')
+        else:
+            select_parts.append(f'{_field_sql(item.expression)} AS "{item.alias}"')
+    sql_parts = [f"SELECT {', '.join(select_parts)} FROM records"]
+    if effective.where is not None:
+        sql_parts.append(f"WHERE {_render_expr(effective.where, params, effective_now)}")
+    if effective.group_by:
+        sql_parts.append("GROUP BY " + ", ".join(_field_sql(name) for name in effective.group_by))
+    if effective.order_by:
+        order_parts: list[str] = []
+        aliases = {item.alias: item for item in selected}
+        for name, descending in effective.order_by:
+            if name in aliases:
+                expression_sql = f'"{name}"'
+            else:
+                expression_sql = _field_sql(name)
+            order_parts.append(f"{expression_sql} {'DESC' if descending else 'ASC'}")
+        sql_parts.append("ORDER BY " + ", ".join(order_parts))
+    if effective.limit is not None:
+        sql_parts.append("LIMIT ?")
+        params.append(effective.limit)
+    statement = " ".join(sql_parts)
+    return statement, params, selected
 
 
 def run_query(
@@ -768,74 +824,36 @@ def run_query(
     )
     effective = _apply_overrides(plan, sort=sort, limit=limit, filters=filters)
     effective_now = now_us() if now is None else int(now)
-    connection, record_count = _build_table(records)
-    try:
-        params: list[Any] = []
-        if any(item.star for item in effective.select) and effective.group_by:
-            raise QueryError("SELECT * cannot be combined with GROUP BY")
-        selected: list[SelectItem] = list(effective.select)
-        if effective.group_by and not any(item.aggregate for item in selected):
-            selected.append(SelectItem(expression="COUNT(*)", alias="count", aggregate="count", argument="*"))
-        select_parts: list[str] = []
-        for item in selected:
-            if item.star:
-                select_parts.append("record")
-            elif item.aggregate:
-                argument = item.argument or "*"
-                if item.aggregate == "count" and argument == "*":
-                    expression_sql = "COUNT(*)"
-                else:
-                    expression_sql = f"{item.aggregate.upper()}({_field_sql(argument)})"
-                select_parts.append(f'{expression_sql} AS "{item.alias}"')
-            else:
-                select_parts.append(f'{_field_sql(item.expression)} AS "{item.alias}"')
-        sql_parts = [f"SELECT {', '.join(select_parts)} FROM records"]
-        if effective.where is not None:
-            sql_parts.append(f"WHERE {_render_expr(effective.where, params, effective_now)}")
-        if effective.group_by:
-            sql_parts.append("GROUP BY " + ", ".join(_field_sql(name) for name in effective.group_by))
-        if effective.order_by:
-            order_parts: list[str] = []
-            aliases = {item.alias: item for item in selected}
-            for name, descending in effective.order_by:
-                if name in aliases:
-                    expression_sql = f'"{name}"'
-                else:
-                    expression_sql = _field_sql(name)
-                order_parts.append(f"{expression_sql} {'DESC' if descending else 'ASC'}")
-            sql_parts.append("ORDER BY " + ", ".join(order_parts))
-        if effective.limit is not None:
-            sql_parts.append("LIMIT ?")
-            params.append(effective.limit)
-        statement = " ".join(sql_parts)
+    statement, params, selected = _compile_select(effective, effective_now)
+    with closing(sqlite3.connect(":memory:")) as connection:
+        record_count = _build_table(connection, records)
         rows: list[dict[str, Any]] = []
+        has_star = any(item.star for item in selected)
         time_aliases = {
             item.alias
             for item in selected
             if not item.aggregate and not item.star and _is_time_field(item.expression)
         }
-        aggregate_time_aliases = {
+        time_aliases.update(
             item.alias for item in selected if item.aggregate in {"min", "max"} and item.argument and _is_time_field(item.argument)
-        }
+        )
         for row in connection.execute(statement, params):
-            if any(item.star for item in selected):
+            if has_star:
                 payload = json.loads(row["record"])
                 rows.append(normalize_record(payload, strict=False))
                 continue
             item_map = {item.alias: row[item.alias] for item in selected}
-            for alias in time_aliases | aggregate_time_aliases:
+            for alias in time_aliases:
                 if item_map.get(alias) is not None:
                     item_map[alias] = format_us(item_map[alias])
             rows.append(item_map)
         return QueryResult(rows=rows, plan=effective, engine=engine_name, record_count=record_count)
-    finally:
-        connection.close()
 
 
 def query_paths(paths: Iterable[str | Path], sql: str | None = None, **options: Any) -> QueryResult:
     """Read JSONL paths and execute a query against them."""
     selected = expand_record_paths(paths)
-    return run_query(read_records(selected), sql, **options)
+    return run_query(_JsonlRecords(selected), sql, **options)
 
 
 def _columns(rows: Sequence[Mapping[str, Any]]) -> list[str]:
