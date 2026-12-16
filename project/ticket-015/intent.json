@@ -1,0 +1,81 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-015",
+  "summary": "Document the CoTutorial ApiFit query contract and restore the archived ticket-012 intent",
+  "workstream": "governance",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-015/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "README.md",
+    "project/ticket-012/intent.json"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "fef6c796204322dbcb32d40b40ef91d8270baf43",
+    "targetBranch": "main",
+    "outcome": "Document the CoTutorial ApiFit query contract and restore the archived ticket-012 intent",
+    "nonGoals": [
+      "Do not change runtime behavior, active leases, historical approvals or enforcement."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 40,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 1
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Document the read-only CoTutorial query adapter, including host-selected paths, aliases and limits. Restore the original ticket-012 intent byte for byte and verify it against the released lease and merged PR 20.",
+      "components": [
+        {
+          "name": "documentation",
+          "paths": [
+            "README.md",
+            "project/ticket-012/intent.json"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the documentation and archived intent together."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python -m pytest -q tests/test_query_api.py"
+        ],
+        "evidence": "Document the read-only CoTutorial query adapter, including host-selected paths, aliases and limits."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "./project/governance-check.sh",
+          "wellman check"
+        ],
+        "evidence": "Restore the original ticket-012 intent byte for byte and verify it against the released lease and merged PR 20."
+      }
+    ]
+  }
+}
