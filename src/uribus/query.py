@@ -36,7 +36,7 @@ from .records import (
     record_ticket,
     record_time_us,
 )
-from .time import TimeValueError, format_us, now_us, parse_time_us
+from .time import INTERVAL_UNITS, TimeValueError, format_us, now_us, parse_time_us
 
 SUPPORTED_QUERY_ENGINES = ("sqlite", "duckdb", "clickhouse")
 SUPPORTED_OUTPUT_FORMATS = ("table", "json", "jsonl", "csv")
@@ -62,6 +62,9 @@ _COLUMN_FIELDS = {
 }
 _AGGREGATES = frozenset({"count", "min", "max", "sum", "avg"})
 _FIELD_PATH_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$")
+_ESCAPE_RE = re.compile(
+    r"\\(?:[0-7]{1,3}|x[0-9A-Fa-f]{0,2}|u[0-9A-Fa-f]{0,4}|U[0-9A-Fa-f]{0,8}|N\{[^}]*\}|[abfnrtv\\'\"])"
+)
 _TOKEN_RE = re.compile(
     r"""\s*(?:
         (?P<string>'(?:[^'\\]|\\.|'')*'|"(?:[^"\\]|\\.)*")
@@ -140,9 +143,19 @@ def _decode_string(raw: str) -> str:
     if quote == "'":
         body = body.replace("''", "'")
     try:
-        return bytes(body, "utf-8").decode("unicode_escape")
-    except UnicodeDecodeError as exc:
+        # Decode escapes one by one: unicode_escape reads raw UTF-8 text as Latin-1.
+        return _ESCAPE_RE.sub(lambda match: match.group().encode("ascii").decode("unicode_escape"), body)
+    except UnicodeError as exc:
         raise QueryError(f"Invalid string literal: {raw!r}") from exc
+
+
+def _interval_seconds(amount: Token, unit: Token) -> int:
+    if amount.kind != "number" or unit.kind != "ident":
+        raise QueryError("INTERVAL expects a number and a unit")
+    unit_us = INTERVAL_UNITS.get(unit.value.lower())
+    if unit_us is None:
+        raise QueryError(f"Unsupported interval unit: {unit.value.lower()}")
+    return int(float(amount.value) * unit_us) // 1_000_000
 
 
 class _Parser:
@@ -213,11 +226,9 @@ class _Parser:
         if self.at_keyword("limit"):
             self.take()
             token = self.take()
-            if token.kind != "number":
-                raise QueryError("LIMIT expects an integer")
-            limit = int(float(token.value))
-            if limit < 0:
-                raise QueryError("LIMIT cannot be negative")
+            if token.kind != "number" or "." in token.value:
+                raise QueryError("LIMIT expects a non-negative integer")
+            limit = int(token.value)
         if self.peek() is not None:
             raise QueryError(f"Unexpected token after query: {self.peek().value!r}")
         return QueryPlan(
@@ -426,49 +437,11 @@ class _Parser:
             if not self.at_keyword("interval"):
                 raise QueryError("now() arithmetic only supports INTERVAL")
             self.take()
-            amount_token = self.take()
-            unit_token = self.take()
-            if amount_token.kind != "number" or unit_token.kind != "ident":
-                raise QueryError("INTERVAL expects a number and a unit")
-            unit = unit_token.value.lower()
-            multipliers = {
-                "second": 1,
-                "seconds": 1,
-                "minute": 60,
-                "minutes": 60,
-                "hour": 3600,
-                "hours": 3600,
-                "day": 86400,
-                "days": 86400,
-                "week": 604800,
-                "weeks": 604800,
-            }
-            if unit not in multipliers:
-                raise QueryError(f"Unsupported interval unit: {unit}")
-            seconds_ago += sign * int(float(amount_token.value)) * multipliers[unit]
+            seconds_ago += sign * _interval_seconds(self.take(), self.take())
         return Operand("time_ago", seconds_ago)
 
     def parse_interval(self) -> Operand:
-        amount_token = self.take()
-        unit_token = self.take()
-        if amount_token.kind != "number" or unit_token.kind != "ident":
-            raise QueryError("INTERVAL expects a number and a unit")
-        unit = unit_token.value.lower()
-        multipliers = {
-            "second": 1,
-            "seconds": 1,
-            "minute": 60,
-            "minutes": 60,
-            "hour": 3600,
-            "hours": 3600,
-            "day": 86400,
-            "days": 86400,
-            "week": 604800,
-            "weeks": 604800,
-        }
-        if unit not in multipliers:
-            raise QueryError(f"Unsupported interval unit: {unit}")
-        return Operand("time_ago", int(float(amount_token.value)) * multipliers[unit])
+        return Operand("time_ago", _interval_seconds(self.take(), self.take()))
 
 
 def parse_query(sql: str) -> QueryPlan:
@@ -576,8 +549,12 @@ def _render_expr(expression: tuple[Any, ...], params: list[Any], now: int) -> st
         left_sql = _field_sql(str(left.value))
         if right.kind != "literal" or not isinstance(right.value, str):
             raise QueryError("LIKE requires a string pattern")
-        params.append(right.value)
+        # search_text is stored in lower case; SQLite LIKE folds only ASCII letters.
+        params.append(right.value.lower() if left_sql == "search_text" else right.value)
         return f"{left_sql} {'NOT LIKE' if negated else 'LIKE'} ?"
+    if kind == "contains_text":
+        params.append(str(expression[1]).lower())
+        return "instr(search_text, ?) > 0"
     raise QueryError(f"Unsupported expression: {kind}")
 
 
@@ -621,7 +598,7 @@ def _filter_expressions(
     if until not in (None, ""):
         expressions.append(("until", Operand("literal", until)))
     if text:
-        expressions.append(("like", Operand("field", "text"), Operand("literal", f"%{text}%"), False))
+        expressions.append(("contains_text", text))
     return expressions
 
 
@@ -634,6 +611,19 @@ class _JsonlRecords:
     def __iter__(self) -> Iterator[dict[str, Any]]:
         for path in self.paths:
             yield from iter_jsonl(path)
+
+
+def _column_value(value: Any) -> Any:
+    """Keep a heterogeneous value queryable when SQLite has no matching type."""
+    if isinstance(value, (Mapping, list, tuple)):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    if isinstance(value, int) and not -(2**63) <= value < 2**63:
+        return str(value)
+    return value
+
+
+def _quote_identifier(name: str) -> str:
+    return '"' + name.replace('"', '""') + '"'
 
 
 def _build_table(connection: sqlite3.Connection, records: Iterable[Mapping[str, Any]]) -> int:
@@ -680,7 +670,7 @@ def _build_table(connection: sqlite3.Connection, records: Iterable[Mapping[str, 
                 at_us, search_text, record
             ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             """,
-            (
+            tuple(_column_value(value) for value in (
                 index,
                 record.get("event_id"),
                 record.get("kind"),
@@ -700,7 +690,7 @@ def _build_table(connection: sqlite3.Connection, records: Iterable[Mapping[str, 
                 record_time_us(record),
                 payload.lower(),
                 payload,
-            ),
+            )),
         )
         count += 1
     connection.commit()
@@ -714,6 +704,8 @@ def _apply_overrides(
     limit: int | None,
     filters: Sequence[tuple[Any, ...]],
 ) -> QueryPlan:
+    if limit is not None and int(limit) < 0:
+        raise QueryError("LIMIT cannot be negative")
     order_by = plan.order_by
     if sort and not order_by:
         field_name = sort.strip()
@@ -755,9 +747,9 @@ def _compile_select(effective: QueryPlan, effective_now: int) -> tuple[str, list
                 expression_sql = "COUNT(*)"
             else:
                 expression_sql = f"{item.aggregate.upper()}({_field_sql(argument)})"
-            select_parts.append(f'{expression_sql} AS "{item.alias}"')
+            select_parts.append(f"{expression_sql} AS {_quote_identifier(item.alias)}")
         else:
-            select_parts.append(f'{_field_sql(item.expression)} AS "{item.alias}"')
+            select_parts.append(f"{_field_sql(item.expression)} AS {_quote_identifier(item.alias)}")
     sql_parts = [f"SELECT {', '.join(select_parts)} FROM records"]
     if effective.where is not None:
         sql_parts.append(f"WHERE {_render_expr(effective.where, params, effective_now)}")
@@ -768,7 +760,7 @@ def _compile_select(effective: QueryPlan, effective_now: int) -> tuple[str, list
         aliases = {item.alias: item for item in selected}
         for name, descending in effective.order_by:
             if name in aliases:
-                expression_sql = f'"{name}"'
+                expression_sql = _quote_identifier(name)
             else:
                 expression_sql = _field_sql(name)
             order_parts.append(f"{expression_sql} {'DESC' if descending else 'ASC'}")
@@ -837,16 +829,19 @@ def run_query(
         time_aliases.update(
             item.alias for item in selected if item.aggregate in {"min", "max"} and item.argument and _is_time_field(item.argument)
         )
-        for row in connection.execute(statement, params):
-            if has_star:
-                payload = json.loads(row["record"])
-                rows.append(normalize_record(payload, strict=False))
-                continue
-            item_map = {item.alias: row[item.alias] for item in selected}
-            for alias in time_aliases:
-                if item_map.get(alias) is not None:
-                    item_map[alias] = format_us(item_map[alias])
-            rows.append(item_map)
+        try:
+            for row in connection.execute(statement, params):
+                if has_star:
+                    payload = json.loads(row["record"])
+                    rows.append(normalize_record(payload, strict=False))
+                    continue
+                item_map = {item.alias: row[index] for index, item in enumerate(selected)}
+                for alias in time_aliases:
+                    if item_map.get(alias) is not None:
+                        item_map[alias] = format_us(item_map[alias])
+                rows.append(item_map)
+        except (sqlite3.Error, OverflowError) as exc:
+            raise QueryError(f"Query cannot be executed: {exc}") from exc
         return QueryResult(rows=rows, plan=effective, engine=engine_name, record_count=record_count)
 
 

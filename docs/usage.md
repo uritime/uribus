@@ -100,7 +100,9 @@ limit ...` with `= != > >= < <=`, `[not] in`, `[not] like`, `is [not] null`, `an
 `now() - interval 24 hour`, and `since`/`until`. `urt_at`, `at`, `time` and
 `timestamp` compare as UTC microseconds; dotted paths such as
 `metadata.step_id` resolve through the record JSON. Aggregates `count`, `min`,
-`max`, `sum` and `avg` are available. The only enforced engine is
+`max`, `sum` and `avg` are available. `limit` takes a non-negative integer, and
+intervals accept fractions and the short units `sec` and `min`. The `--text`
+filter matches its value literally and ignores letter case, also outside ASCII. The only enforced engine is
 `sqlite`; `duckdb` and `clickhouse` are accepted as reserved seam values and
 fail closed with a clear message in this build.
 
@@ -117,12 +119,50 @@ uribus tui --path ~/.config/cotutorial/runs --group-by-run
 `URIBUS_RECORD_PATH` supplies default paths (separated by the platform path
 separator). `--stdin` reads JSONL from standard input. Output formats are
 `table`, `json`, `jsonl` and `csv`; `--json`/`--jsonl` are stable aliases.
+Errors go to standard error with exit code 2.
+
+`uribus call` invokes one procedure of a UriBus service on the loopback
+interface. `--tenant`, `--idempotency-key` and `--plan-only` set the matching
+fields of the call request:
+
+```bash
+uribus call proc://example/records/count --arg-json '{"items": ["A", "B"]}' \
+  --idempotency-key demo-count-1
+```
+
+### Writing and tailing streams
+
+`write_jsonl` validates the whole batch before it opens the file. A rejected
+record raises `RecordError` and leaves the existing stream unchanged. When the
+last line has no line ending, an append starts on a new line.
+
+`read_records(..., strict=False)`, `uribus audit` and the TUI skip an invalid
+last line without a line ending, because its producer can still be writing it.
+Strict reads and `uribus query` report that line as an error.
 
 ### TUI
 
 `uribus.tui.TuiState` is headless: it owns filtering, sorting, grouping by
 run, selection, detail and export. `run_tui` is a thin curses adapter with a
 live tail reload, filter prompt, sort cycling/prompt, group toggle, plan view,
-detail pane and export. Controls: `j/k` move, `/` filter, `s` sort, `o` sort
+detail pane and export. Each reload expands the given directories and globs
+again, so new run files appear. The table scrolls with the selection. Controls: `j/k` move, `/` filter, `s` sort, `o` sort
 prompt, `g` top, `G` bottom, `R` group by run, `p` plan view (`template ->
 intent -> log`), `Enter` detail, `e` export, `r` reload, `q` quit.
+
+## Zmiany w wersji 0.2.0
+
+- `uribus tui` uruchamia się i odświeża widok. W wersji 0.1.0 kończył pracę błędem
+  `UnboundLocalError` zaraz po starcie.
+- Zapytania SQL i filtr `--text` znajdują polskie znaki. Filtr `--text` traktuje
+  `%` i `_` dosłownie.
+- `--sort -urt_at` działa w poleceniu uruchomionym z powłoki.
+- Alias kolumny w cudzysłowie nie może zmienić treści zapytania SQLite.
+- Wzorzec ścieżki może zawierać `*` także w nazwie katalogu.
+- `write_jsonl` nie niszczy strumienia, gdy odrzuci rekord.
+- `uribus call` zgłasza brak połączenia jednym komunikatem i przyjmuje `--tenant`,
+  `--idempotency-key` oraz `--plan-only`.
+- Dodano polecenia `uribus audit`, `uribus call` i `uribus scope`, moduły
+  `uribus.fluctuations` i `uribus.live_client` oraz adapter `uribus.query_api`.
+- Ujemny albo ułamkowy `LIMIT` jest teraz błędem. Wcześniej ujemny limit
+  z opcji `--limit` zwracał wszystkie wiersze, a ułamek był obcinany.

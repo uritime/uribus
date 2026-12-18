@@ -46,20 +46,35 @@ def validate_loopback_api_url(api_url: str) -> str:
 def call_uribus_procedure(
     api_url: str,
     uri: str,
-    arguments: Mapping[str, Any] = (),  # type: ignore[assignment]
+    arguments: Mapping[str, Any] | None = None,
     *,
     principal: str = "uribus:cli",
     roles: str = "assistant,ops",
     clearance: str = "internal",
     timeout_seconds: float = 15.0,
+    tenant: str | None = None,
+    idempotency_key: str | None = None,
+    plan_only: bool = False,
 ) -> dict[str, Any]:
-    """Invoke a UriBus procedure over direct loopback HTTP without proxies or redirects."""
+    """Invoke a UriBus procedure over direct loopback HTTP without proxies or redirects.
+
+    ``tenant``, ``idempotency_key`` and ``plan_only`` follow the
+    ``wellmanifest/uribus`` call request and are sent only when provided.
+    """
     if isinstance(timeout_seconds, bool) or not math.isfinite(float(timeout_seconds)) or float(timeout_seconds) <= 0:
         raise ValueError("timeout_seconds must be positive and finite")
     canonical = validate_loopback_api_url(api_url)
     parsed = urlsplit(canonical)
-    args_dict = dict(arguments) if isinstance(arguments, Mapping) else {}
-    body = json.dumps({"uri": str(uri), "arguments": args_dict}, ensure_ascii=False).encode("utf-8")
+    if arguments is not None and not isinstance(arguments, Mapping) and arguments != ():
+        raise ValueError("arguments must be a mapping")
+    request: dict[str, Any] = {"uri": str(uri), "arguments": dict(arguments or {})}
+    if tenant:
+        request["tenant"] = str(tenant)
+    if idempotency_key:
+        request["idempotency_key"] = str(idempotency_key)
+    if plan_only:
+        request["plan_only"] = True
+    body = json.dumps(request, ensure_ascii=False).encode("utf-8")
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
@@ -74,6 +89,8 @@ def call_uribus_procedure(
         raw = resp.read(_MAX_RESPONSE_BYTES + 1)
     except HTTPException as exc:
         raise RuntimeError(f"HTTP error calling {uri}: {exc}") from exc
+    except OSError as exc:
+        raise RuntimeError(f"UriBus is not reachable at {canonical}: {exc}") from exc
     finally:
         conn.close()
     if len(raw) > _MAX_RESPONSE_BYTES:

@@ -87,3 +87,30 @@ def test_reload_preserves_selection_and_load(tmp_path: Path):
     updated = state.with_rows([row("evt-1", 10), row("evt-2", 20), row("evt-3", 30)])
     assert updated.selected_row()["event_id"] == "evt-2"
     assert apply_sort(loaded, "-urt_at")[0]["event_id"] == "evt-2"
+
+
+def test_table_scrolls_to_the_selection_and_marks_failures():
+    rows = [row(f"evt-{index:02d}", index, status="failed" if index == 48 else "succeeded") for index in range(50)]
+    state = TuiState(rows=rows, sort="urt_at")
+    state.select(49)
+    lines = state.render(width=160, height=12)
+    assert len(lines) == 12
+    assert [line for line in lines if line.startswith(">")][0].count("evt-49")
+    assert [line for line in lines if line.startswith(" !")][0].count("evt-48")
+    assert "R group" in lines[-1]
+    state.select(0)
+    assert any(line.startswith(">") and "evt-00" in line for line in state.render(width=160, height=12))
+
+
+def test_grouping_keeps_runs_contiguous():
+    rows = [row("evt-1", 10, run_id="a"), row("evt-2", 20, run_id="b"), row("evt-3", 30, run_id="a")]
+    state = TuiState(rows=rows, sort="urt_at", group_by_run=True)
+    assert [item["event_id"] for item in state.visible_rows()] == ["evt-1", "evt-3", "evt-2"]
+    assert sum("-- run" in line for line in state.render(width=160, height=20)) == 2
+
+
+def test_sort_accepts_mixed_types_and_dotted_fields():
+    rows = [{"event_id": "a", "x": "t"}, {"event_id": "b", "x": 2}, {"event_id": "c"}, {"event_id": "d", "x": {"k": 1}}]
+    assert [item["event_id"] for item in apply_sort(rows, "x")] == ["c", "b", "a", "d"]
+    nested = [{"event_id": "a", "metadata": {"n": 10}}, {"event_id": "b", "metadata": {"n": 9}}]
+    assert [item["event_id"] for item in apply_sort(nested, "metadata.n")] == ["b", "a"]

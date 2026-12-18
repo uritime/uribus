@@ -16,13 +16,19 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from .records import (
     expand_record_paths,
+    group_by_run,
     normalize_record,
     read_records,
+    record_field,
     record_time_us,
 )
 
 DEFAULT_SORTS = ("-urt_at", "urt_at", "-status", "status", "-kind", "kind", "run_id", "-run_id")
 DEFAULT_HIGHLIGHT_STATUSES = frozenset({"failed", "blocked", "error"})
+_KEY_HELP = (
+    "j/k move   g/G top/bottom   / filter   s sort   o sort prompt   R group   p plan"
+    "   Enter detail   e export   r reload   q quit"
+)
 _TABLE_FIELDS = ("urt_at", "kind", "status", "run_id", "uri", "summary")
 
 
@@ -41,10 +47,15 @@ def _sort_key(row: Mapping[str, Any], sort: str) -> tuple[Any, ...]:
     elif lowered in {"uri", "text"}:
         value = str(row.get("uri") if isinstance(row.get("uri"), str) else row.get("uri_raw") or "")
     else:
-        value = row.get(lowered)
-        if value is None:
-            value = ""
-    return (value, str(row.get("event_id") or ""))
+        value = record_field(row, field_name)
+    # Streams mix producers, so one field may hold numbers, text and nothing.
+    if value is None or value == "":
+        rank, value = 0, ""
+    elif isinstance(value, (int, float)):
+        rank = 1
+    else:
+        rank, value = 2, value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, sort_keys=True)
+    return (rank, value, str(row.get("event_id") or ""))
 
 
 def apply_sort(rows: Iterable[Mapping[str, Any]], sort: str) -> list[dict[str, Any]]:
@@ -106,7 +117,11 @@ class TuiState:
 
     def visible_rows(self) -> list[dict[str, Any]]:
         filtered = [row for row in self.rows if _matches_filter(row, self.filter_text)]
-        return apply_sort(filtered, self.sort)
+        ordered = apply_sort(filtered, self.sort)
+        if not self.group_by_run:
+            return ordered
+        # Keep each run contiguous; runs follow the order of their first sorted record.
+        return [row for rows in group_by_run(ordered).values() for row in rows]
 
     def grouped_rows(self) -> list[tuple[str, list[dict[str, Any]]]]:
         groups: dict[str, list[dict[str, Any]]] = {}
@@ -223,26 +238,30 @@ class TuiState:
             return lines[:height]
         if self.plan_view:
             lines.extend(line[:width] for line in self.plan_lines())
-            lines.append(
-                "j/k move   / filter   s sort   o sort prompt   g group   p plan   Enter detail   e export   r reload   q quit"
-                + (f"   [{self.message}]" if self.message else "")
-            )
+            lines.append(self._footer())
             return lines[:height]
-        table_widths = [24, 9, 10, 18, 34, max(10, width - 105)]
-        header_line = _format_row(_TABLE_FIELDS, table_widths, width)
-        lines.append(header_line)
-        lines.append("-" * min(width, sum(table_widths) + 2 * (len(table_widths) - 1)))
-        rendered = 0
+        table_widths = [27, 9, 10, 16, 30, max(10, width - 104)]
+        lines.append(("  " + _format_row(_TABLE_FIELDS, table_widths, width - 2))[:width])
+        lines.append("-" * min(width, sum(table_widths) + 2 * len(table_widths)))
+        # Layout entries are (row index, None) or (None, run header); only the window is formatted.
+        layout: list[tuple[int | None, str | None]] = []
+        selected_line = 0
+        previous = None
         for index, row in enumerate(visible):
-            if rendered >= max(0, height - len(lines) - 1):
-                break
-            if self.group_by_run:
-                group = str(row.get("run_id") or "(no run)")
-                if index == 0 or str(visible[index - 1].get("run_id") or "(no run)") != group:
-                    lines.append(f"-- run {group} --"[:width])
-                    rendered += 1
-                    if rendered >= max(0, height - len(lines) - 1):
-                        break
+            group = str(row.get("run_id") or "(no run)")
+            if self.group_by_run and (index == 0 or group != previous):
+                layout.append((None, group))
+            previous = group
+            if index == self.selected:
+                selected_line = len(layout)
+            layout.append((index, None))
+        capacity = max(0, height - len(lines) - 1)
+        offset = max(0, selected_line - capacity + 1)
+        for row_number, group_name in layout[offset:offset + capacity]:
+            if row_number is None:
+                lines.append(f"-- run {group_name} --"[:width])
+                continue
+            row = visible[row_number]
             values = (
                 str(row.get("urt_at") or ""),
                 str(row.get("kind") or ""),
@@ -251,17 +270,16 @@ class TuiState:
                 str(row.get("uri") if isinstance(row.get("uri"), str) else row.get("uri_raw") or ""),
                 str(row.get("summary") or ""),
             )
-            marker = ">" if index == self.selected else " "
+            marker = ">" if row_number == self.selected else " "
             alert = "!" if self.is_failure(row) else " "
             lines.append((marker + alert + _format_row(values, table_widths, width - 2))[:width])
-            rendered += 1
         if not visible:
             lines.append("(no records match the current filter)")
-        lines.append(
-            "j/k move   / filter   s sort   o sort prompt   g group   p plan   Enter detail   e export   r reload   q quit"
-            + (f"   [{self.message}]" if self.message else "")
-        )
+        lines.append(self._footer())
         return lines[:height]
+
+    def _footer(self) -> str:
+        return _KEY_HELP + (f"   [{self.message}]" if self.message else "")
 
     def export(self, path: str | Path, fmt: str = "jsonl") -> Path:
         from .query import format_rows
@@ -288,6 +306,15 @@ def _format_row(values: Sequence[str], widths: Sequence[int], width: int) -> str
     return "  ".join(cells)[:width]
 
 
+def _line_style(line: str) -> str | None:
+    """Name the highlight of one rendered table line."""
+    if line.startswith(">"):
+        return "selected"
+    if line.startswith(" !"):
+        return "failure"
+    return None
+
+
 def run_tui(
     paths: Iterable[str | Path] | None = None,
     *,
@@ -305,10 +332,12 @@ def run_tui(
     if fetcher is None:
         if paths is None:
             raise ValueError("run_tui requires paths or a fetcher")
-        resolved = expand_record_paths(paths)
+        sources = list(paths)
+        expand_record_paths(sources)  # report a wrong path before the terminal switches mode
 
         def _default_fetcher() -> list[dict[str, Any]]:
-            return load_tui_rows(resolved)
+            # Expand on every reload so that new run files in a directory appear.
+            return load_tui_rows(sources)
 
         fetcher = _default_fetcher
 
@@ -320,7 +349,32 @@ def run_tui(
         highlight_statuses=frozenset(highlight_statuses),
     )
 
+    def _prompt(stdscr: Any, label: str) -> str:
+        height, width = stdscr.getmaxyx()
+        stdscr.timeout(-1)
+        curses.echo()
+        try:
+            try:
+                curses.curs_set(1)
+            except curses.error:
+                pass
+            stdscr.move(height - 1, 0)
+            stdscr.clrtoeol()
+            stdscr.addnstr(height - 1, 0, label, max(0, width - 1))
+            raw = stdscr.getstr(height - 1, min(len(label), max(0, width - 1)), max(1, width - len(label) - 2))
+            return raw.decode("utf-8", "replace")
+        except curses.error:
+            return ""
+        finally:
+            curses.noecho()
+            stdscr.timeout(250)
+            try:
+                curses.curs_set(0)
+            except curses.error:
+                pass
+
     def _loop(stdscr: Any) -> int:
+        nonlocal state
         try:
             curses.curs_set(0)
         except curses.error:
@@ -339,18 +393,22 @@ def run_tui(
             if time.monotonic() - last_reload >= refresh_seconds:
                 try:
                     state = state.with_rows(list(fetcher()))
+                    if state.message.startswith("reload failed"):
+                        state.message = ""
                 except Exception as exc:  # keep the last stable view
                     state.message = f"reload failed: {exc}"
                 last_reload = time.monotonic()
             stdscr.erase()
             height, width = stdscr.getmaxyx()
             lines = state.render(width=width, height=max(1, height - 1))
+            table = not state.detail and not state.plan_view
             for row_index, line in enumerate(lines[: max(0, height - 1)]):
+                style = _line_style(line) if table and row_index > 2 else None
+                attributes = {"selected": curses.A_BOLD, "failure": curses.A_NORMAL}.get(style or "", curses.A_NORMAL)
+                if has_colors and style:
+                    attributes |= curses.color_pair(2 if style == "selected" else 1)
                 try:
-                    if has_colors and row_index == state.selected + 2 and state.detail is False:
-                        stdscr.addnstr(row_index, 0, line, max(0, width - 1), curses.color_pair(2))
-                    else:
-                        stdscr.addnstr(row_index, 0, line, max(0, width - 1))
+                    stdscr.addnstr(row_index, 0, line, max(0, width - 1), attributes)
                 except curses.error:
                     pass
             stdscr.refresh()
@@ -374,21 +432,7 @@ def run_tui(
             elif key == ord("p"):
                 state.toggle_plan()
             elif key == ord("o"):
-                try:
-                    curses.curs_set(1)
-                except curses.error:
-                    pass
-                stdscr.timeout(-1)
-                stdscr.addnstr(height - 1, 0, "sort: ", max(0, width - 1))
-                try:
-                    text = stdscr.getstr(height - 1, min(6, max(0, width - 1)), max(1, width - 8)).decode("utf-8", "replace")
-                except curses.error:
-                    text = ""
-                stdscr.timeout(250)
-                try:
-                    curses.curs_set(0)
-                except curses.error:
-                    pass
+                text = _prompt(stdscr, "sort: ")
                 if text.strip():
                     state.sort = text.strip()
                     state.selected = 0
@@ -402,21 +446,7 @@ def run_tui(
                     state.message = f"reload failed: {exc}"
                 last_reload = time.monotonic()
             elif key == ord("/"):
-                try:
-                    curses.curs_set(1)
-                except curses.error:
-                    pass
-                stdscr.timeout(-1)
-                stdscr.addnstr(height - 1, 0, "filter: ", max(0, width - 1))
-                try:
-                    text = stdscr.getstr(height - 1, min(8, max(0, width - 1)), max(1, width - 10)).decode("utf-8", "replace")
-                except curses.error:
-                    text = ""
-                stdscr.timeout(250)
-                try:
-                    curses.curs_set(0)
-                except curses.error:
-                    pass
+                text = _prompt(stdscr, "filter: ")
                 state.filter_text = text.strip()
                 state.selected = 0
             elif key == ord("e"):
@@ -426,5 +456,7 @@ def run_tui(
                 except Exception as exc:
                     state.message = f"export failed: {exc}"
 
-    curses.wrapper(_loop)
-    return 0
+    try:
+        return curses.wrapper(_loop)
+    except curses.error as exc:
+        raise RuntimeError(f"The terminal UI needs an interactive terminal: {exc}") from exc
