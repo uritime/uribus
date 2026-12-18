@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import importlib.metadata
 import json
+import os
 import sys
 from pathlib import Path
 from typing import List, Optional
@@ -20,7 +21,7 @@ from .cli_common import (
 from .fluctuations import analyze_stream_fluctuations
 from .live_client import DEFAULT_URIBUS_API_URL, call_uribus_procedure
 from .query import format_rows, query_paths, run_query
-from .records import RecordError, expand_record_paths, read_records
+from .records import RecordError, read_records
 from .tui import run_tui
 
 
@@ -61,6 +62,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p_call.add_argument("--api-url", default=DEFAULT_URIBUS_API_URL)
     p_call.add_argument("--principal", default="uribus:cli")
     p_call.add_argument("--timeout", type=float, default=15.0)
+    p_call.add_argument("--tenant", default=None)
+    p_call.add_argument("--idempotency-key", default=None, help="Replay the stored receipt when the key repeats")
+    p_call.add_argument("--plan-only", action="store_true", help="Record the PLAN without running the handler")
 
     p_scope = sub.add_parser("scope", help="Read or update live hierarchical wellmanifest/scope standards")
     p_scope.add_argument("action", choices=("get", "set"))
@@ -90,16 +94,15 @@ def main(argv: Optional[List[str]] = None) -> int:
                 return 2
             output = format_rows(result.rows, args.format)
             if output:
-                print(output)
+                print(output, flush=True)
             return 0
         if args.command == "tui":
             paths = list(args.paths) or default_record_paths()
             if not paths:
                 parser.error("Provide --path or URIBUS_RECORD_PATH")
                 return 2
-            resolved = expand_record_paths(paths)
             return run_tui(
-                resolved,
+                paths,
                 refresh_seconds=args.refresh,
                 initial_sort=args.sort,
                 group_by_run=args.group_by_run,
@@ -138,7 +141,17 @@ def main(argv: Optional[List[str]] = None) -> int:
             raw_args = json.loads(args.arg_json)
             if not isinstance(raw_args, dict):
                 raise ValueError("--arg-json must decode to a JSON object")
-            print(json.dumps(call_uribus_procedure(args.api_url, args.uri, raw_args, principal=args.principal, timeout_seconds=args.timeout), indent=2, ensure_ascii=False))
+            receipt = call_uribus_procedure(
+                args.api_url,
+                args.uri,
+                raw_args,
+                principal=args.principal,
+                timeout_seconds=args.timeout,
+                tenant=args.tenant,
+                idempotency_key=args.idempotency_key,
+                plan_only=args.plan_only,
+            )
+            print(json.dumps(receipt, indent=2, ensure_ascii=False))
             return 0
         if args.command == "scope":
             profile = json.loads(args.profile_json)
@@ -149,7 +162,11 @@ def main(argv: Optional[List[str]] = None) -> int:
             call_args = {"scope_uri": args.scope_uri} if args.action == "get" else profile
             print(json.dumps(call_uribus_procedure(args.api_url, uri, call_args, principal=args.principal, timeout_seconds=args.timeout), indent=2, ensure_ascii=False))
             return 0
-    except (RecordError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
+    except BrokenPipeError:
+        # The reader (for example ``head``) closed early; keep the exit flush quiet.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return 0
+    except (RecordError, ValueError, RuntimeError, OSError) as exc:
         print(f"uribus: {exc}", file=sys.stderr)
         return 2
     return 1

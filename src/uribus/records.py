@@ -8,7 +8,9 @@ the new schema explicitly.
 
 from __future__ import annotations
 
+import glob
 import json
+import math
 from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Mapping, Sequence
@@ -89,7 +91,7 @@ def record_time_us(record: Mapping[str, Any]) -> int | None:
     raw = _deep_get(record, "urt.at_us")
     if not isinstance(raw, (int, float)) or isinstance(raw, bool):
         raw = record.get("at_us")
-    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool) and math.isfinite(raw):
         return int(raw)
     at = _deep_get(record, "urt.at")
     if at:
@@ -113,7 +115,11 @@ def normalize_record(record: Mapping[str, Any], *, strict: bool = True) -> dict[
     at_us = record_time_us(copied)
     if at_us is not None:
         copied.setdefault("at_us", at_us)
-        copied.setdefault("urt_at", format_us(at_us))
+        if "urt_at" not in copied:
+            try:
+                copied["urt_at"] = format_us(at_us)
+            except (ValueError, OverflowError, OSError) as exc:
+                raise RecordError(f"Record time is out of range: {at_us!r}") from exc
     uri = copied.get("uri")
     if isinstance(uri, Mapping):
         copied.setdefault("uri_raw", uri.get("raw"))
@@ -229,15 +235,13 @@ def expand_record_paths(paths: Iterable[str | Path]) -> list[Path]:
     for item in paths:
         raw = str(item)
         candidate = Path(raw).expanduser()
-        if any(ch in raw for ch in "*?["):
-            matches = sorted(Path().glob(raw)) if not candidate.is_absolute() else sorted(
-                path for path in candidate.parent.glob(candidate.name)
-            )
-            expanded.extend(p for p in matches if p.is_file())
-        elif candidate.is_dir():
+        if candidate.is_dir():
             expanded.extend(sorted(candidate.glob("*.jsonl")))
         elif candidate.is_file():
             expanded.append(candidate)
+        elif any(ch in raw for ch in "*?["):
+            matches = sorted(Path(match) for match in glob.glob(str(candidate), recursive=True))
+            expanded.extend(path for path in matches if path.is_file())
         else:
             raise RecordError(f"Record path does not exist: {raw}")
     seen: set[Path] = set()
@@ -251,14 +255,17 @@ def expand_record_paths(paths: Iterable[str | Path]) -> list[Path]:
 
 
 def iter_jsonl(path: Path, *, strict: bool = True) -> Iterator[dict[str, Any]]:
-    with path.open("r", encoding="utf-8") as stream:
+    """Yield normalized records; a tolerant reader skips a still unfinished last line."""
+    with path.open("rb") as stream:
         for lineno, line in enumerate(stream, start=1):
             stripped = line.strip()
             if not stripped:
                 continue
             try:
-                raw = json.loads(stripped)
-            except json.JSONDecodeError as exc:
+                raw = json.loads(stripped.decode("utf-8"))
+            except ValueError as exc:
+                if not strict and not line.endswith(b"\n"):
+                    return
                 raise RecordError(f"{path}:{lineno}: invalid JSON: {exc}") from exc
             try:
                 yield normalize_record(raw, strict=strict)
@@ -284,23 +291,32 @@ def write_jsonl(
     append: bool = True,
     schema: str = URIBUS_RECORD_SCHEMA,
 ) -> int:
-    """Append or replace a JSONL stream, writing one normalized record per line."""
-    target = path.expanduser()
+    """Append or replace a JSONL stream, writing one normalized record per line.
+
+    Every record is validated and encoded before the file is opened, so a
+    rejected record cannot truncate the stream or leave a partial batch.
+    """
+    lines: list[bytes] = []
+    for record in records:
+        if schema == URIBUS_RECORD_SCHEMA:
+            normalized = to_uribus_record(record)
+        else:
+            normalized = normalize_record(record)
+            normalized["schema"] = schema
+        lines.append(json.dumps(normalized, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n")
+    target = Path(path).expanduser()
     target.parent.mkdir(parents=True, exist_ok=True)
-    mode = "a" if append and target.exists() else "w"
-    count = 0
-    with target.open(mode, encoding="utf-8") as stream:
-        for record in records:
-            if schema == URIBUS_RECORD_SCHEMA:
-                normalized = to_uribus_record(record)
-            else:
-                normalized = normalize_record(record)
-                normalized["schema"] = schema
-            stream.write(
-                json.dumps(normalized, ensure_ascii=False, separators=(",", ":")) + "\n"
-            )
-            count += 1
-    return count
+    payload = b"".join(lines)
+    if not append:
+        target.write_bytes(payload)
+        return len(lines)
+    with target.open("a+b") as stream:
+        if payload and stream.seek(0, 2):
+            stream.seek(-1, 2)
+            if stream.read(1) != b"\n":
+                payload = b"\n" + payload
+        stream.write(payload)
+    return len(lines)
 
 
 def record_index(records: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, list[str]]]:

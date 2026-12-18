@@ -1,0 +1,127 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-016",
+  "summary": "Fix TUI, SQL, stream and CLI defects and release uribus 0.2.0",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-016/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "VERSION",
+    "docs/usage.md",
+    "pyproject.toml",
+    "src/uribus/cli.py",
+    "src/uribus/cli_common.py",
+    "src/uribus/live_client.py",
+    "src/uribus/query.py",
+    "src/uribus/records.py",
+    "src/uribus/tui.py",
+    "tests/test_cli_process.py",
+    "tests/test_stream_regressions.py",
+    "tests/test_tui.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "2ca4de13c3a6f82bcda0316a7935f45397aeaab5",
+    "targetBranch": "main",
+    "outcome": "uribus 0.2.0 starts its TUI, answers non-ASCII SQL queries, protects JSONL streams on write and reports CLI failures in one line.",
+    "nonGoals": [
+      "No change to the URTLog runtime re-exported by uribus.",
+      "No upload to PyPI from the ticket branch; goal -a completes it from merged main."
+    ],
+    "complexity": "L",
+    "estimatedMinutes": 90,
+    "budgets": {
+      "maxImplementationFiles": 12,
+      "maxAffectedComponents": 4,
+      "maxPublicInterfaceChanges": 3,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Repair the defects in the modules that own them and keep every public signature compatible; the loopback client gains optional request fields of the wellmanifest/uribus call contract.",
+      "components": [
+        {
+          "name": "query",
+          "paths": [
+            "src/uribus/query.py"
+          ]
+        },
+        {
+          "name": "records",
+          "paths": [
+            "src/uribus/records.py",
+            "tests/test_stream_regressions.py"
+          ]
+        },
+        {
+          "name": "terminal",
+          "paths": [
+            "src/uribus/tui.py",
+            "src/uribus/cli.py",
+            "src/uribus/cli_common.py",
+            "src/uribus/live_client.py",
+            "tests/test_tui.py",
+            "tests/test_cli_process.py"
+          ]
+        },
+        {
+          "name": "release",
+          "paths": [
+            "VERSION",
+            "pyproject.toml",
+            "docs/usage.md"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "uribus call accepts --tenant, --idempotency-key and --plan-only",
+        "LIMIT rejects negative and fractional values",
+        "Tolerant readers skip an unfinished last JSONL line"
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert this ticket; consumers can pin uribus==0.1.0."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python -m pytest -q tests/test_tui.py tests/test_cli_process.py"
+        ],
+        "evidence": "The TUI runs in a pseudo-terminal, shows a file added during the run and quits with code 0."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python -m pytest -q tests/test_stream_regressions.py"
+        ],
+        "evidence": "Each reproduced query, stream and client defect has a regression test that fails on 0.1.0 sources."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "python -m pytest -q"
+        ],
+        "evidence": "The complete suite passes with the version 0.2.0 metadata."
+      }
+    ]
+  }
+}

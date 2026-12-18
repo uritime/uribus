@@ -17,10 +17,13 @@ def default_record_paths(env_var: str = "URIBUS_RECORD_PATH") -> list[str]:
     return [item for item in configured.split(os.pathsep) if item] if configured else []
 
 
-def normalize_dash_values(values: list[str] | None) -> list[str] | None:
-    """Accept ``--sort -urt_at`` while argparse would read the value as an option."""
+def normalize_dash_values(values: list[str] | None) -> list[str]:
+    """Accept ``--sort -urt_at`` while argparse would read the value as an option.
+
+    ``None`` means the process arguments, as in ``ArgumentParser.parse_args``.
+    """
     if values is None:
-        return None
+        values = sys.argv[1:]
     normalized: list[str] = []
     index = 0
     while index < len(values):
