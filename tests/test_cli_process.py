@@ -18,7 +18,9 @@ SRC = Path(__file__).resolve().parents[1] / "src"
 
 
 def environment() -> dict[str, str]:
-    env = {key: value for key, value in os.environ.items() if key != "URIBUS_RECORD_PATH"}
+    # curses prefers COLUMNS and LINES over the real size of the terminal.
+    ignored = {"URIBUS_RECORD_PATH", "COLUMNS", "LINES"}
+    env = {key: value for key, value in os.environ.items() if key not in ignored}
     env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(SRC), env.get("PYTHONPATH")]))
     env["TERM"] = "xterm"
     return env
