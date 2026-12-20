@@ -1,0 +1,94 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-019",
+  "summary": "URIBus durable subscriptions and bounded backpressure",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-019/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/backpressure.py",
+    "src/uribus/subscriptions.py",
+    "tests/test_backpressure.py",
+    "tests/test_subscriptions.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "targetBranch": "main",
+    "acceptedBaseSha": "7bec8f9c6c22ad8ca1677dd9b23aa7d4943b451b",
+    "outcome": "URIBus gains durable per-consumer subscription cursors (ack/resume/replay isolation) and a bounded deterministic backpressure queue with explicit drop/block policy and metrics.",
+    "nonGoals": [
+      "No change to existing URTLog runtime re-exports or UriBus call semantics.",
+      "No external broker dependency.",
+      "No package publication or push."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 60,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 2,
+      "maxRuntimeDependencies": 0
+    },
+    "runtimeDependencies": [],
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add uribus.subscriptions (SQLite-backed durable cursor store per consumer with ack/resume/replay isolation) and uribus.backpressure (bounded queue with deterministic overflow policy).",
+      "components": [
+        {
+          "name": "uribus-subscriptions",
+          "paths": [
+            "src/uribus/subscriptions.py",
+            "tests/test_subscriptions.py"
+          ]
+        },
+        {
+          "name": "uribus-backpressure",
+          "paths": [
+            "src/uribus/backpressure.py",
+            "tests/test_backpressure.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Additive uribus.subscriptions API: DurableSubscriptionStore, SubscriptionCursor.",
+        "Additive uribus.backpressure API: BoundedQueue, QueueFullError."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert ticket-019 commit; no existing module behavior changes."
+    },
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_subscriptions.py tests/test_backpressure.py"
+        ],
+        "evidence": "Consumers resume after ack, replay independently, and bounded queue enforces capacity/overflow accounting."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q"
+        ],
+        "evidence": "Full URIBus suite passes with no regression of existing public interfaces."
+      }
+    ]
+  }
+}
