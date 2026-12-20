@@ -1,0 +1,80 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-024",
+  "summary": "URIBus CQRS command query event contract tests",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-024/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "tests/test_cqrs_contract.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "targetBranch": "main",
+    "acceptedBaseSha": "7bec8f9c6c22ad8ca1677dd9b23aa7d4943b451b",
+    "outcome": "Add CQRS contract tests proving query surfaces are read-only, plan-only commands emit intent only without handler execution, and normal commands emit linked PLAN/LOG events without mutating history.",
+    "nonGoals": [
+      "No production code changes; existing CQRS boundaries are verified.",
+      "No external service or network dependency.",
+      "No package publication or push."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 1,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "runtimeDependencies": [],
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add tests/test_cqrs_contract.py covering read-only query annotations/files, CLI query non-mutation, plan_only intent-only behavior and linked PLAN/LOG receipts.",
+      "components": [
+        {
+          "name": "uribus-cqrs-contract",
+          "paths": [
+            "tests/test_cqrs_contract.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert ticket-024 commit (tests only)."
+    },
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_cqrs_contract.py"
+        ],
+        "evidence": "Query surfaces stay read-only and command/event PLAN/LOG linkage holds."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q"
+        ],
+        "evidence": "Full URIBus suite passes."
+      }
+    ]
+  }
+}
