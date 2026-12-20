@@ -1,0 +1,84 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-020",
+  "summary": "URIBus async bridge over the shared semantic core",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-020/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/async_bridge.py",
+    "tests/test_async_bridge.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "targetBranch": "main",
+    "acceptedBaseSha": "7bec8f9c6c22ad8ca1677dd9b23aa7d4943b451b",
+    "outcome": "URIBus exposes an async bridge that delegates every call to the single synchronous UriBus semantic core, bounds concurrency, does not block the event loop and supports cancellation and graceful shutdown.",
+    "nonGoals": [
+      "No duplicate execution or routing semantics in async code.",
+      "No change to existing UriBus or URTLog runtime APIs.",
+      "No package publication or push."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 45,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "runtimeDependencies": [],
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add uribus.async_bridge with AsyncUriBusBridge delegating calls via asyncio.to_thread to RouterProtocol.call with bounded concurrency, cancellation propagation and shutdown draining.",
+      "components": [
+        {
+          "name": "uribus-async-bridge",
+          "paths": [
+            "src/uribus/async_bridge.py",
+            "tests/test_async_bridge.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Additive uribus.async_bridge API: AsyncUriBusBridge, AsyncBridgeError."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert ticket-020 commit; no existing module behavior changes."
+    },
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_async_bridge.py"
+        ],
+        "evidence": "Async calls match sync core receipts, event loop stays responsive, cancellation propagates and shutdown drains or rejects new calls."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q"
+        ],
+        "evidence": "Full URIBus suite passes with no regression of existing public interfaces."
+      }
+    ]
+  }
+}
