@@ -1,0 +1,84 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-023",
+  "summary": "URIBus query interface parity checker",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-023/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/interface_parity.py",
+    "tests/test_interface_parity.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "targetBranch": "main",
+    "acceptedBaseSha": "7bec8f9c6c22ad8ca1677dd9b23aa7d4943b451b",
+    "outcome": "URIBus gains a deterministic query interface parity checker comparing Python query_paths, CLI query output and the optional ApiFit/MCP adapter on the same JSONL fixture and errors.",
+    "nonGoals": [
+      "No change to query semantics or CLI behavior.",
+      "No mandatory ApiFit dependency; missing ApiFit is reported as unavailable.",
+      "No package publication or push."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 45,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "runtimeDependencies": [],
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add uribus.interface_parity with check_query_parity comparing normalized rows/errors from Python, CLI and optional ApiFit paths over caller-provided local JSONL files.",
+      "components": [
+        {
+          "name": "uribus-interface-parity",
+          "paths": [
+            "src/uribus/interface_parity.py",
+            "tests/test_interface_parity.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Additive uribus.interface_parity API: check_query_parity."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert ticket-023 commit; no existing module behavior changes."
+    },
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_interface_parity.py"
+        ],
+        "evidence": "Python, CLI and optional ApiFit query surfaces match rows and error parity on fixture data."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q"
+        ],
+        "evidence": "Full URIBus suite passes with no regression of existing public interfaces."
+      }
+    ]
+  }
+}
