@@ -1,3 +1,4 @@
+import importlib
 import unittest
 from contextlib import closing
 from tempfile import TemporaryDirectory
@@ -58,3 +59,14 @@ class PublicApiTest(unittest.TestCase):
             with closing(UrtLogStore(state)) as store, closing(UriBus(store)) as bus:
                 with self.assertRaises(urtlog.UriBusNotFoundError):
                     bus.call(uri, {"items": ["a"]}, **call_options)
+
+    def test_additive_module_surfaces_resolve_lazily_without_mutating_all(self):
+        original_all = list(uribus.__all__)
+        for name in uribus.ADDITIVE_MODULES:
+            with self.subTest(module=name):
+                self.assertNotIn(name, {"URIBUS_SCHEMA"} & set(original_all))
+                self.assertIs(getattr(uribus, name), importlib.import_module(f"uribus.{name}"))
+                self.assertIn(name, dir(uribus))
+        self.assertEqual(uribus.__all__, original_all)
+        with self.assertRaises(AttributeError):
+            _ = uribus.nonexistent_module_surface

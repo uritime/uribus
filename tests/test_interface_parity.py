@@ -90,3 +90,22 @@ def test_query_parity_with_options_and_error_fail_closed(tmp_path: Path):
         check_query_parity([], "select *")
     with pytest.raises(ValueError):
         check_query_parity([path], "")
+
+
+def test_interface_parity_marks_apifit_unavailable_when_wheel_missing(tmp_path: Path, monkeypatch):
+    from uribus import query_api
+
+    path = _fixture(tmp_path)
+
+    def _missing(_name: str):
+        raise ModuleNotFoundError("No module named 'apifit.engine'", name="apifit.engine")
+
+    monkeypatch.setattr(query_api, "import_module", _missing)
+    result = check_query_parity([path], "select event_id from records order by event_id")
+    assert result["ok"] is True
+    assert result["surfaces"]["apifit"] == {
+        "available": False,
+        "ok": None,
+        "rows": None,
+        "error": "apifit unavailable",
+    }

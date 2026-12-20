@@ -103,7 +103,7 @@ def _run_apifit(paths: list[Path], sql: str, options: Mapping[str, Any]) -> dict
         prepare_query(arguments)
         result = query_request(paths, arguments)
     except ModuleNotFoundError as exc:
-        if exc.name == "apifit":
+        if exc.name in {"apifit", "apifit.engine"}:
             return {"available": False, "ok": None, "rows": None, "error": "apifit unavailable"}
         return {"available": True, "ok": False, "rows": None, "error": f"{type(exc).__name__}: {exc}"}
     except Exception as exc:  # noqa: BLE001 - parity captures failure
