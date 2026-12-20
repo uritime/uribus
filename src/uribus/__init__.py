@@ -56,3 +56,11 @@ from . import cli_common, fluctuations, live_client, query, record_builder, reco
 from .fluctuations import analyze_stream_fluctuations  # noqa: E402,F401
 from .live_client import call_uribus_procedure, validate_loopback_api_url  # noqa: E402,F401
 from .records import upcast_record  # noqa: E402,F401
+from .protocols import RouterProtocol, StoreProtocol, TransportProtocol  # noqa: E402,F401
+from .delivery import (  # noqa: E402,F401
+    DeadLetterQueue,
+    RetryBudget,
+    RetryDecision,
+    RetryPolicy,
+    evaluate_retry,
+)
