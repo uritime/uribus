@@ -1,0 +1,84 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-022",
+  "summary": "URIBus reusable transport contract checker",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-022/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/transport_contract.py",
+    "tests/test_transport_contract.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "targetBranch": "main",
+    "acceptedBaseSha": "7bec8f9c6c22ad8ca1677dd9b23aa7d4943b451b",
+    "outcome": "URIBus gains a reusable deterministic transport contract checker validating subscribe/publish wildcards, queue groups, request/reply, unsubscribe, cloud-export denial and reconnect callbacks.",
+    "nonGoals": [
+      "No transport implementation changes.",
+      "No external broker dependency.",
+      "No package publication or push."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 35,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "runtimeDependencies": [],
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add uribus.transport_contract with check_transport_contract and assert_transport_contract exercising a transport through the public pub/sub and request/reply surface.",
+      "components": [
+        {
+          "name": "uribus-transport-contract",
+          "paths": [
+            "src/uribus/transport_contract.py",
+            "tests/test_transport_contract.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Additive uribus.transport_contract API: check_transport_contract, assert_transport_contract."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert ticket-022 commit; no existing module behavior changes."
+    },
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_transport_contract.py"
+        ],
+        "evidence": "InMemoryUriTransport passes every contract check and a broken transport fails deterministic checks."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q"
+        ],
+        "evidence": "Full URIBus suite passes with no regression of existing public interfaces."
+      }
+    ]
+  }
+}
