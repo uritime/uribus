@@ -1,0 +1,84 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-021",
+  "summary": "URIBus call benchmark and baseline comparison",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-021/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/bus_benchmark.py",
+    "tests/test_bus_benchmark.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "targetBranch": "main",
+    "acceptedBaseSha": "7bec8f9c6c22ad8ca1677dd9b23aa7d4943b451b",
+    "outcome": "URIBus gains a deterministic call benchmark harness reporting p50/p95/p99 latency, throughput, RSS, disk, restart replay latency and baseline/candidate comparison ratios.",
+    "nonGoals": [
+      "No change to UriBus call semantics or persistence.",
+      "No external broker dependency.",
+      "No package publication or push."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 35,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "runtimeDependencies": [],
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add uribus.bus_benchmark with percentile helper, run_bus_benchmark over isolated UrtLogStore+UriBus and compare_bus_benchmarks for documented baseline/candidate deltas.",
+      "components": [
+        {
+          "name": "uribus-bus-benchmark",
+          "paths": [
+            "src/uribus/bus_benchmark.py",
+            "tests/test_bus_benchmark.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Additive uribus.bus_benchmark API: percentile, run_bus_benchmark, compare_bus_benchmarks."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert ticket-021 commit; no existing module behavior changes."
+    },
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_bus_benchmark.py"
+        ],
+        "evidence": "Harness measures call percentiles, throughput, RSS/disk/restart replay and deterministic baseline comparison."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q"
+        ],
+        "evidence": "Full URIBus suite passes with no regression of existing public interfaces."
+      }
+    ]
+  }
+}
