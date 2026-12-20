@@ -1,0 +1,95 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-018",
+  "summary": "URIBus hardening: runtime protocols and durable retry DLQ",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-018/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/__init__.py",
+    "src/uribus/delivery.py",
+    "src/uribus/protocols.py",
+    "tests/test_delivery.py",
+    "tests/test_protocols.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "targetBranch": "main",
+    "acceptedBaseSha": "7bec8f9c6c22ad8ca1677dd9b23aa7d4943b451b",
+    "outcome": "URIBus exposes explicit runtime Store/Transport/Router protocols and a deterministic, durable retry/DLQ helper with jittered backoff, retry budget, bounded storage and controlled redrive.",
+    "nonGoals": [
+      "No change to existing URTLog runtime re-exports or UriBus call semantics.",
+      "No network transport implementation or external service dependency.",
+      "No package publication or push."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 55,
+    "budgets": {
+      "maxImplementationFiles": 5,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 2,
+      "maxRuntimeDependencies": 0
+    },
+    "runtimeDependencies": [],
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add uribus.protocols structural runtime protocols and uribus.delivery deterministic RetryPolicy plus SQLite-backed DeadLetterQueue/redrive, exported additively from uribus.__init__.",
+      "components": [
+        {
+          "name": "uribus-protocols",
+          "paths": [
+            "src/uribus/__init__.py",
+            "src/uribus/protocols.py",
+            "tests/test_protocols.py"
+          ]
+        },
+        {
+          "name": "uribus-delivery",
+          "paths": [
+            "src/uribus/delivery.py",
+            "tests/test_delivery.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Additive uribus exports: StoreProtocol, TransportProtocol, RouterProtocol, RetryPolicy, DeadLetterQueue."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert ticket-018 commit; no existing uribus module behavior changes."
+    },
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_protocols.py tests/test_delivery.py"
+        ],
+        "evidence": "Protocols match runtime objects; retry backoff is deterministic; DLQ persists, dead-letters after budget and redrives within limit."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q"
+        ],
+        "evidence": "Full URIBus suite passes with no regression of existing public interfaces."
+      }
+    ]
+  }
+}
