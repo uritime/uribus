@@ -6,10 +6,25 @@ query over those files. No URI, path, SQL engine or executable is accepted.
 
 from __future__ import annotations
 
+from importlib import import_module
 from pathlib import Path
 from typing import Any, Iterable
 
 from .query import QueryResult, parse_query, query_paths
+
+
+def _load_apifit_fit() -> Any:
+    """Import `apifit.engine.fit` directly to avoid PEP 420 shadowing by `tests/apifit/`."""
+    try:
+        return import_module("apifit.engine").fit
+    except ModuleNotFoundError as exc:
+        if exc.name not in ("apifit", "apifit.engine"):
+            raise
+        raise ModuleNotFoundError(
+            "ApiFit query translation requires the optional ApiFit wheel "
+            "(tests/apifit/requirements.txt)",
+            name="apifit.engine",
+        ) from exc
 
 
 def query_tool() -> dict[str, Any]:
@@ -30,7 +45,7 @@ def query_tool() -> dict[str, Any]:
 
 def prepare_query(arguments: dict[str, Any]) -> dict[str, Any]:
     """Compile camelCase or native filters into an inert MCP call, without file access."""
-    from apifit import fit
+    fit = _load_apifit_fit()
 
     source = query_tool()
     props = source["inputSchema"]["properties"]

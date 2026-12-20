@@ -1,7 +1,9 @@
 import json
+from pathlib import Path
 
 import pytest
 
+from uribus import query_api
 from uribus.query import QueryError, query_paths, run_query
 from uribus.query_api import prepare_query, query_request
 from uribus.records import RecordError, URIBUS_RECORD_SCHEMA, read_records
@@ -58,7 +60,7 @@ def test_jsonl_ingest_is_streamed_once(paths, monkeypatch):
 
 
 def test_apifit_query_preview_and_native_execution(paths):
-    pytest.importorskip("apifit")
+    pytest.importorskip("apifit.engine")
     args = {"runId": "demo", "query": "select event_id limit 2", "status": ["ok"]}
     plan = prepare_query(args)
     assert plan["executed"] is False
@@ -77,6 +79,22 @@ def test_apifit_query_preview_and_native_execution(paths):
     {"limit": 1001}, {"run_id": "a", "runId": "b"}, {"sql": "select *", "query": "select status"},
 ])
 def test_invalid_requests_fail_before_file_selection(arguments):
-    apifit = pytest.importorskip("apifit")
-    with pytest.raises(apifit.Incompatible):
+    apifit_mapping = pytest.importorskip("apifit.mapping")
+    with pytest.raises(apifit_mapping.Incompatible):
         query_request(["nonexistent"], arguments)
+
+
+def test_missing_apifit_raises_clear_dependency_error(monkeypatch):
+    def _missing(_name: str):
+        raise ModuleNotFoundError("No module named 'apifit.engine'", name="apifit.engine")
+
+    monkeypatch.setattr(query_api, "import_module", _missing)
+    with pytest.raises(ModuleNotFoundError, match=r"tests/apifit/requirements\.txt"):
+        prepare_query({})
+
+
+def test_apifit_requirements_pins_private_wheel_offline():
+    req = (Path(__file__).resolve().parent / "apifit" / "requirements.txt").read_text(encoding="utf-8")
+    lines = [line.strip() for line in req.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+    assert "--no-index" in lines
+    assert "apifit==0.4.1" in lines

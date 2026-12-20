@@ -52,6 +52,8 @@ __all__ = [
     "urt_bus_subject",
 ]
 
+from importlib import import_module as _import_module  # noqa: E402
+
 from . import cli_common, fluctuations, live_client, query, record_builder, records, time, tui, uri  # noqa: E402,F401  (module surfaces; __all__ stays URTLog-identical)
 from .fluctuations import analyze_stream_fluctuations  # noqa: E402,F401
 from .live_client import call_uribus_procedure, validate_loopback_api_url  # noqa: E402,F401
@@ -64,3 +66,31 @@ from .delivery import (  # noqa: E402,F401
     RetryPolicy,
     evaluate_retry,
 )
+
+ADDITIVE_MODULES: tuple[str, ...] = (
+    "async_bridge",
+    "backpressure",
+    "bus_benchmark",
+    "delivery",
+    "fluctuations",
+    "hil",
+    "interface_parity",
+    "protocols",
+    "query",
+    "query_api",
+    "record_builder",
+    "records",
+    "registry_contract",
+    "subscriptions",
+    "transport_contract",
+)
+
+
+def __getattr__(name: str):
+    if name in ADDITIVE_MODULES:
+        return _import_module(f".{name}", __name__)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__() -> list[str]:
+    return sorted({*globals(), *__all__, *ADDITIVE_MODULES})

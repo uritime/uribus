@@ -1,0 +1,5 @@
+# Private wheel pin for optional ApiFit query translation parity checks.
+# Install offline with:
+#   pip install --no-index --find-links <wheelhouse> -r tests/apifit/requirements.txt
+--no-index
+apifit==0.4.1

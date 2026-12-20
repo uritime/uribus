@@ -1,0 +1,93 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-030",
+  "summary": "Expose URIBus additive module surfaces and harden optional apifit boundary",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-030/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/__init__.py",
+    "src/uribus/interface_parity.py",
+    "src/uribus/query_api.py",
+    "tests/apifit/requirements.txt",
+    "tests/test_interface_parity.py",
+    "tests/test_public_api.py",
+    "tests/test_query_api.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "targetBranch": "main",
+    "acceptedBaseSha": "8c89a509f58d5aa5ea9862fd523d736969fc514b",
+    "outcome": "Expose URIBus additive module surfaces lazily without altering __all__, pin optional apifit==0.4.1 wheel offline, and import apifit.engine cleanly past PEP 420 namespace shadowing.",
+    "nonGoals": [
+      "No modification to __all__ shared with urtlog.",
+      "No new runtime dependency."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 35,
+    "budgets": {
+      "maxImplementationFiles": 7,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "runtimeDependencies": [],
+    "architecture": {
+      "status": "accepted",
+      "decision": "Expose ADDITIVE_MODULES lazily in src/uribus/__init__.py via __getattr__/__dir__ while preserving __all__, import apifit.engine via importlib in query_api.py, and pin apifit==0.4.1 in tests/apifit/requirements.txt.",
+      "components": [
+        {
+          "name": "uribus-additive-surfaces-and-apifit",
+          "paths": [
+            "src/uribus/__init__.py",
+            "src/uribus/query_api.py",
+            "src/uribus/interface_parity.py",
+            "tests/apifit/requirements.txt",
+            "tests/test_public_api.py",
+            "tests/test_query_api.py",
+            "tests/test_interface_parity.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Additive lazy attribute access for uribus.ADDITIVE_MODULES without modifying __all__."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert ticket-030 commit; changes are additive and preserve all existing exports."
+    },
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -p no:wellmanifest_governance tests/test_public_api.py tests/test_query_api.py tests/test_interface_parity.py"
+        ],
+        "evidence": "Public API, query API, and interface parity tests pass without altering __all__."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -p no:wellmanifest_governance"
+        ],
+        "evidence": "Full URIBus suite and governance checks pass."
+      }
+    ]
+  }
+}
