@@ -1,0 +1,74 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-026",
+  "summary": "URIBus Python compatibility CI matrix",
+  "workstream": "infrastructure",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-026/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    ".github/workflows/uribus-compatibility.yml"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "targetBranch": "main",
+    "acceptedBaseSha": "7bec8f9c6c22ad8ca1677dd9b23aa7d4943b451b",
+    "outcome": "Add pinned-action GitHub workflow running the URIBus test suite across Python 3.11, 3.12 and 3.13 for push and pull requests to main.",
+    "nonGoals": [
+      "No publish/tag/release job and no secret usage.",
+      "No change to runtime source or dependencies.",
+      "No package publication or push."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 1,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "runtimeDependencies": [],
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add .github/workflows/uribus-compatibility.yml with pinned checkout and setup-python SHAs and a 3.11/3.12/3.13 test matrix installing the declared uritime-urtlog dependency.",
+      "components": [
+        {
+          "name": "uribus-ci-matrix",
+          "paths": [
+            ".github/workflows/uribus-compatibility.yml"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert ticket-026 commit; workflow is additive."
+    },
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "./project/governance-check.sh --base main",
+          "PYTHONPATH=src .venv/bin/python -m pytest -q"
+        ],
+        "evidence": "Governance gate and full URIBus suite pass; workflow YAML is valid and pinned."
+      }
+    ]
+  }
+}
