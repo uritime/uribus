@@ -1,0 +1,42 @@
+{
+  "schema": "uritime.golden-contract/v1",
+  "schema_version": 1,
+  "identifiers": {
+    "url": "https://autodo.example.org/events",
+    "uri": "proc://svc/jobs/run",
+    "urn": "urn:uuid:00d8bc11-82fd-4dc7-b0d7-c33fd101d25a",
+    "urt": "urt:v1:instant:2026-11-18T12:00:00Z",
+    "urt_descriptor": {
+      "urt": "1",
+      "kind": "instant",
+      "at": "2026-11-18T12:00:00Z"
+    }
+  },
+  "dsl_prefixes": {
+    "log": "LOG",
+    "intent": "PLAN"
+  },
+  "records": [
+    {
+      "kind": "log",
+      "prefix": "LOG",
+      "status": "succeeded",
+      "dsl": "LOG URT(at=2026-11-18T12:00:00Z) URI(proc://svc/jobs/run) URN_IN(urn:uuid:00d8bc11-82fd-4dc7-b0d7-c33fd101d25a) URN_OUT(none) STATUS(succeeded)"
+    },
+    {
+      "kind": "intent",
+      "prefix": "PLAN",
+      "status": "planned",
+      "dsl": "PLAN URT(at=2026-11-18T11:59:00Z) URI(proc://svc/jobs/run) URN_IN(none) URN_OUT(none) STATUS(planned)"
+    }
+  ],
+  "statuses": {
+    "log": ["planned", "started", "succeeded", "failed", "unknown", "canceled"],
+    "intent": ["planned", "canceled"]
+  },
+  "errors": [
+    {"code": "invalid_descriptor", "type": "URTError"},
+    {"code": "invalid_selector", "type": "URTError"},
+    {"code": "unsupported_record_schema", "type": "RecordError"}
+  ]
+}
