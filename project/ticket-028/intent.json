@@ -1,0 +1,82 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-028",
+  "summary": "URIBus shared golden contract validation",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-028/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "models/golden-contract-v1.json",
+    "models/test_shared_golden_contract.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "targetBranch": "main",
+    "acceptedBaseSha": "5479ba20fcbc5a259ccd7aa9dfd1de565e8d584e",
+    "outcome": "Add URIBus shared golden contract fixture and regression test validating LOG/PLAN records, prefixes, statuses, errors and record_builder roundtrip without skip paths.",
+    "nonGoals": [
+      "No production source changes.",
+      "No new runtime dependency.",
+      "No package publication or push."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "runtimeDependencies": [],
+    "architecture": {
+      "status": "accepted",
+      "decision": "Vendor the versioned shared golden fixture under models/ and validate URIBus record_builder output against its LOG/PLAN records.",
+      "components": [
+        {
+          "name": "shared-golden-contract-uribus",
+          "paths": [
+            "models/golden-contract-v1.json",
+            "models/test_shared_golden_contract.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert ticket-028 commit (fixture/test only)."
+    },
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q models/test_shared_golden_contract.py"
+        ],
+        "evidence": "URIBus rebuilds fixture LOG/PLAN records identically and validates contract metadata."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q"
+        ],
+        "evidence": "Full URIBus suite passes."
+      }
+    ]
+  }
+}
