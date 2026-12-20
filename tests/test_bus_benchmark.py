@@ -72,3 +72,25 @@ def test_bus_benchmark_comparison_and_validation():
         run_bus_benchmark(calls=1, handler_delay_s=-1)
     with pytest.raises(ValueError):
         run_bus_benchmark(calls=1, slow_consumer_messages=-1)
+
+
+def test_bus_benchmark_slow_consumer_delay_and_restart_replay_invariants(tmp_path: Path):
+    report = run_bus_benchmark(
+        calls=20,
+        state_dir=tmp_path / "slow",
+        slow_consumer_messages=5,
+        slow_consumer_delay_s=0.005,
+    )
+    assert report["schema"] == SCHEMA
+    assert report["calls"] == 20
+    assert report["slow_consumer_messages"] == 5
+    assert report["slow_consumer_ms"] >= 20.0
+    assert report["replay_verified"] is True
+    assert report["restart_replay_ms"] >= 0.0
+    assert report["disk_bytes"] > 0
+
+    identity = compare_bus_benchmarks(report, report)
+    assert identity["schema"] == COMPARISON_SCHEMA
+    for metric in identity["metrics"].values():
+        assert metric["ratio"] == pytest.approx(1.0)
+        assert metric["better_or_equal"] is True

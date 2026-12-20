@@ -1,0 +1,30 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-031",
+  "summary": "Record BUS-016 multi-scale slow-consumer RSS and restart benchmark evidence",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-031/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/VERIFICATION.md",
+    "tests/test_bus_benchmark.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "complexity": "S",
+    "acceptedBaseSha": "bc76d40f6d973cf5638c93b3f2e22320858f77e6",
+    "summary": "Record BUS-016 multi-scale slow-consumer, RSS, and restart-replay benchmark evidence in docs/VERIFICATION.md and expand tests/test_bus_benchmark.py."
+  }
+}
