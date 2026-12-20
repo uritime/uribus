@@ -3,6 +3,29 @@
 Pakiet `uribus` udostępnia runtime URI Bus z URTLog pod importem `uribus`.
 Instrukcja instalacji i przykład są częścią dokumentacji wydania.
 
+## Dokumentacja
+
+- [Użycie i instalacja](docs/usage.md) — pierwsza operacja `UriBus`, idempotencja, zakres i granice SDK.
+- [Strumienie rekordów, SQL i TUI](docs/information/uribus.md) — formaty JSONL, parser zapytań, widok TUI i CLI.
+- [API publiczne](docs/usage.md) — re-eksport runtime URTLog (`UriBus`, `UrtLogStore`, `UrtEventRecord`, ...) oraz moduły odczytu.
+
+## Szybki start
+
+```bash
+python -m pip install .
+uribus --version
+```
+
+```python
+from contextlib import closing
+from uribus import UriBus, UrtLogStore
+
+with closing(UrtLogStore(".uribus-state")) as store, closing(UriBus(store)) as bus:
+    bus.register_handler("proc://example/ping/run", lambda args, env: {"ok": True}, allowed_roles=("reader",))
+    receipt = bus.call("proc://example/ping/run", {}, actor="demo", roles=("reader",), idempotency_key="ping-1")
+    print(receipt["result"])
+```
+
 ## Historia uruchomień CoTutorial przez ApiFit
 
 Aplikacja wybiera lokalne pliki `*.uribus.jsonl`. Klient przekazuje filtry.
