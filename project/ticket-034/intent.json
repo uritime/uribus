@@ -1,0 +1,84 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-034",
+  "summary": "Decompose analyze_stream_fluctuations into filtering and aggregation helpers",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-034/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/fluctuations.py",
+    "tests/test_fluctuations_helpers.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "targetBranch": "main",
+    "acceptedBaseSha": "e7d617c21447b877d812f5edb96108100b4bb0a0",
+    "outcome": "Decompose analyze_stream_fluctuations in src/uribus/fluctuations.py into focused record filtering, window accumulation, and rate computation helpers (analyze_stream_fluctuations AST CC <= 5, every helper AST CC <= 10) with unit tests in tests/test_fluctuations_helpers.py.",
+    "nonGoals": [
+      "No behavioral change to uritime.uribus.continuous-audit/v1 metrics or anomaly detection.",
+      "No runtime dependency additions to pyproject.toml.",
+      "No SemVer bump or package release."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "runtimeDependencies": [],
+    "architecture": {
+      "status": "accepted",
+      "decision": "Extract _FAILURE_STATUSES, _record_matches_stream_filter, _accumulate_stream_record, and _compute_window_rates above analyze_stream_fluctuations.",
+      "components": [
+        {
+          "name": "uribus-fluctuations-audit",
+          "paths": [
+            "src/uribus/fluctuations.py",
+            "tests/test_fluctuations_helpers.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert ticket-034 commit; changes are confined to src/uribus/fluctuations.py and tests/test_fluctuations_helpers.py."
+    },
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_fluctuations_helpers.py tests/test_scope_and_fluctuations.py",
+          "PYTHONPATH=src .venv/bin/python -m pytest -q"
+        ],
+        "evidence": "AST CC of analyze_stream_fluctuations <= 5 and all helpers <= 10; full suite passes."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "./project/governance-check.sh --base e7d617c21447b877d812f5edb96108100b4bb0a0",
+          "wellman check"
+        ],
+        "evidence": "Governance and Wellman checks pass with 0 errors."
+      }
+    ]
+  }
+}

@@ -51,6 +51,61 @@ def _detect_stream_anomalies(
     return anomalies, recurring_drift
 
 
+_FAILURE_STATUSES = frozenset({"failed", "canceled", "unknown", "blocked", "error"})
+
+
+def _record_matches_stream_filter(
+    rec: Mapping[str, Any],
+    *,
+    scope_prefix: str | None,
+    event_type: str | None,
+    long_cutoff: int,
+) -> int | None:
+    if scope_prefix and not str(rec.get("scope_uri") or "").startswith(scope_prefix):
+        return None
+    if event_type and str(rec.get("event_type") or "") != event_type:
+        return None
+    at_us = record_time_us(rec)
+    if at_us is None or at_us < long_cutoff:
+        return None
+    return at_us
+
+
+def _accumulate_stream_record(
+    rec: Mapping[str, Any],
+    at_us: int,
+    short_cutoff: int,
+    stats: dict[str, Any],
+) -> None:
+    status = str(rec.get("status") or "").lower()
+    is_fail = status in _FAILURE_STATUSES
+    uri_val = str(rec.get("uri_raw") or rec.get("uri") or "unknown")
+    stats["long_total"] += 1
+    if is_fail:
+        stats["long_failed"] += 1
+        stats["long_failed_uris"][uri_val] += 1
+    if at_us >= short_cutoff:
+        stats["short_total"] += 1
+        stats["short_uris"][uri_val] += 1
+        if is_fail:
+            stats["short_failed"] += 1
+            stats["short_failed_uris"][uri_val] += 1
+    for df in rec.get("drift_fields") or ():
+        stats["drift_counts"][str(df)] += 1
+
+
+def _compute_window_rates(stats: Mapping[str, Any]) -> tuple[float, float, str, float]:
+    st = stats["short_total"]
+    lt = stats["long_total"]
+    short_rate = round(stats["short_failed"] / st, 4) if st else 0.0
+    long_rate = round(stats["long_failed"] / lt, 4) if lt else 0.0
+    top_uri, top_cnt = (
+        stats["short_uris"].most_common(1)[0] if stats["short_uris"] else ("", 0)
+    )
+    top_share = round(top_cnt / st, 4) if st else 0.0
+    return short_rate, long_rate, top_uri, top_share
+
+
 def analyze_stream_fluctuations(
     records: Iterable[Mapping[str, Any]],
     *,
@@ -72,50 +127,37 @@ def analyze_stream_fluctuations(
     short_cutoff = ref_us - max(60, int(short_window_seconds)) * 1_000_000
     long_cutoff = ref_us - max(60, int(long_window_seconds)) * 1_000_000
 
-    short_total = short_failed = long_total = long_failed = matched = 0
-    short_uris: Counter[str] = Counter()
-    short_failed_uris: Counter[str] = Counter()
-    long_failed_uris: Counter[str] = Counter()
-    drift_counts: Counter[str] = Counter()
+    stats: dict[str, Any] = {
+        "matched": 0,
+        "short_total": 0,
+        "short_failed": 0,
+        "long_total": 0,
+        "long_failed": 0,
+        "short_uris": Counter(),
+        "short_failed_uris": Counter(),
+        "long_failed_uris": Counter(),
+        "drift_counts": Counter(),
+    }
 
     for raw in records:
         rec = upcast_record(raw, field_aliases=field_aliases, state_aliases=state_aliases)
-        if scope_prefix and not str(rec.get("scope_uri") or "").startswith(scope_prefix):
+        at_us = _record_matches_stream_filter(
+            rec, scope_prefix=scope_prefix, event_type=event_type, long_cutoff=long_cutoff
+        )
+        if at_us is None:
             continue
-        if event_type and str(rec.get("event_type") or "") != event_type:
-            continue
-        at_us = record_time_us(rec)
-        if at_us is None or at_us < long_cutoff:
-            continue
-        matched += 1
-        status = str(rec.get("status") or "").lower()
-        is_fail = status in {"failed", "canceled", "unknown", "blocked", "error"}
-        uri_val = str(rec.get("uri_raw") or rec.get("uri") or "unknown")
-        long_total += 1
-        if is_fail:
-            long_failed += 1
-            long_failed_uris[uri_val] += 1
-        if at_us >= short_cutoff:
-            short_total += 1
-            short_uris[uri_val] += 1
-            if is_fail:
-                short_failed += 1
-                short_failed_uris[uri_val] += 1
-        for df in rec.get("drift_fields") or ():
-            drift_counts[str(df)] += 1
+        stats["matched"] += 1
+        _accumulate_stream_record(rec, at_us, short_cutoff, stats)
 
-    short_rate = round(short_failed / short_total, 4) if short_total else 0.0
-    long_rate = round(long_failed / long_total, 4) if long_total else 0.0
-    top_uri, top_cnt = short_uris.most_common(1)[0] if short_uris else ("", 0)
-    top_share = round(top_cnt / short_total, 4) if short_total else 0.0
+    short_rate, long_rate, top_uri, top_share = _compute_window_rates(stats)
 
     anomalies, recurring_drift = _detect_stream_anomalies(
-        short_total=short_total, short_failed=short_failed,
-        long_total=long_total, long_failed=long_failed,
+        short_total=stats["short_total"], short_failed=stats["short_failed"],
+        long_total=stats["long_total"], long_failed=stats["long_failed"],
         short_rate=short_rate, long_rate=long_rate,
         top_uri=top_uri, top_share=top_share,
-        short_failed_uris=short_failed_uris, long_failed_uris=long_failed_uris,
-        drift_counts=drift_counts,
+        short_failed_uris=stats["short_failed_uris"], long_failed_uris=stats["long_failed_uris"],
+        drift_counts=stats["drift_counts"],
         baseline_ratio_alert=baseline_ratio_alert, storm_share_alert=storm_share_alert,
         uri_failure_cluster_alert=uri_failure_cluster_alert,
         uri_concentration_alert=uri_concentration_alert, min_samples=min_samples,
@@ -125,9 +167,19 @@ def analyze_stream_fluctuations(
         "schema": CONTINUOUS_AUDIT_SCHEMA,
         "scope_prefix": scope_prefix,
         "event_type": event_type,
-        "records_matched": matched,
-        "short_window": {"total": short_total, "failed": short_failed, "error_rate": short_rate, "top_uri": top_uri, "top_uri_share": top_share},
-        "long_window": {"total": long_total, "failed": long_failed, "error_rate": long_rate},
+        "records_matched": stats["matched"],
+        "short_window": {
+            "total": stats["short_total"],
+            "failed": stats["short_failed"],
+            "error_rate": short_rate,
+            "top_uri": top_uri,
+            "top_uri_share": top_share,
+        },
+        "long_window": {
+            "total": stats["long_total"],
+            "failed": stats["long_failed"],
+            "error_rate": long_rate,
+        },
         "recurring_drift": recurring_drift,
         "anomalies": anomalies,
         "advisory_only": True,
