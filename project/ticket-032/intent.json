@@ -1,0 +1,84 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-032",
+  "summary": "Decompose hil_actor_timeline into cohesive projection helpers",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-032/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/hil.py",
+    "tests/test_hil_timeline_helpers.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "targetBranch": "main",
+    "acceptedBaseSha": "bd9620def29cd59b868a779633b8d81f8d4da390",
+    "outcome": "Decompose hil_actor_timeline in src/uribus/hil.py into focused record indexing, field resolution, pending-step transition, custody/event projection, and flag summary helpers (hil_actor_timeline AST CC <= 6, every new helper AST CC <= 10) with helper unit tests in tests/test_hil_timeline_helpers.py.",
+    "nonGoals": [
+      "No behavioral change to uritime.uribus.hil-timeline/v1 output.",
+      "No runtime dependency additions to pyproject.toml.",
+      "No SemVer bump or package release."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "runtimeDependencies": [],
+    "architecture": {
+      "status": "accepted",
+      "decision": "Extract _index_hil_records, _resolve_hil_actor, _resolve_hil_field, _resolve_step_key, _update_pending_steps, _project_custody_view, _resolve_event_urt_at, _project_hil_event, and _summarize_hil_flags above hil_actor_timeline.",
+      "components": [
+        {
+          "name": "uribus-hil-timeline",
+          "paths": [
+            "src/uribus/hil.py",
+            "tests/test_hil_timeline_helpers.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert ticket-032 commit; changes are confined to src/uribus/hil.py and tests/test_hil_timeline_helpers.py."
+    },
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_hil_timeline_helpers.py tests/test_hil_timeline.py",
+          "PYTHONPATH=src .venv/bin/python -m pytest -q"
+        ],
+        "evidence": "AST CC of hil_actor_timeline <= 6 and all new helpers <= 10; full suite passes."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "./project/governance-check.sh --base bd9620def29cd59b868a779633b8d81f8d4da390",
+          "wellman check"
+        ],
+        "evidence": "Governance and Wellman checks pass with 0 errors."
+      }
+    ]
+  }
+}
