@@ -119,6 +119,129 @@ def _redact(value: Any, redact: Callable[[str], str] | None) -> Any:
     return value
 
 
+_STAGE_OVERRIDES: dict[tuple[str, str], str] = {
+    ("trigger", "fired"): "fired",
+    ("log", "started"): "started",
+    ("contract", "active"): "ratified",
+}
+_TERMINAL_CONTRACT_STATUSES = frozenset({"superseded", "revoked", "expired", "canceled"})
+
+
+def _normalize_record_kind(kind: str, schema: str) -> str:
+    if schema not in {URIBUS_RECORD_SCHEMA, LEGACY_RECORD_SCHEMA}:
+        raise ValueError(f"Unsupported record schema: {schema!r}")
+    norm_kind = kind.strip().lower()
+    if norm_kind == "plan":
+        norm_kind = "intent"
+    elif norm_kind == "flow":
+        norm_kind = "template"
+    if norm_kind not in DSL_KIND_PREFIXES:
+        raise ValueError(f"Unsupported UriBus kind: {kind!r}")
+    return norm_kind
+
+
+def _resolve_record_timing(norm_kind: str, at_us: int | None, anchor: str | None) -> tuple[int, str | None]:
+    eff_at = now_us() if at_us is None else int(at_us)
+    eff_anchor = anchor if anchor is not None else _DEFAULT_ANCHOR.get(norm_kind)
+    return eff_at, eff_anchor
+
+
+def _resolve_record_stage(norm_kind: str, eff_status: str, stage: str | None) -> str:
+    if stage:
+        return stage
+    if norm_kind == "contract" and eff_status in _TERMINAL_CONTRACT_STATUSES:
+        return "completed"
+    return _STAGE_OVERRIDES.get((norm_kind, eff_status), _DEFAULT_STAGE[norm_kind])
+
+
+def _normalize_record_refs(
+    inputs: Iterable[str | Mapping[str, Any]],
+    outputs: Iterable[str | Mapping[str, Any]],
+    planned: bool,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    return (
+        [normalize_ref(ref, planned=planned) for ref in inputs],
+        [normalize_ref(ref, planned=planned) for ref in outputs],
+    )
+
+
+def _compute_record_event_id(
+    norm_kind: str,
+    uri_raw: str,
+    eff_at: int,
+    run_id: str | None,
+    causation_id: str | None,
+    eff_status: str,
+    event_id: str | None,
+) -> str:
+    if event_id:
+        return event_id
+    digest = hashlib.sha256(
+        json.dumps(
+            {
+                "kind": norm_kind,
+                "uri": uri_raw,
+                "at_us": eff_at,
+                "run": run_id,
+                "cause": causation_id,
+                "status": eff_status,
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()[:16]
+    return f"evt-{digest}"
+
+
+def _format_record_dsl(
+    prefix: str,
+    at_iso: str,
+    eff_anchor: str | None,
+    uri_raw: str,
+    in_refs: list[dict[str, Any]],
+    out_refs: list[dict[str, Any]],
+    eff_status: str,
+    contract_clause: str,
+) -> str:
+    urt_parts = [f"at={at_iso}"]
+    if eff_anchor:
+        urt_parts.append(f"anchor={eff_anchor}")
+    in_str = ", ".join(ref["urn"] for ref in in_refs) if in_refs else "none"
+    out_str = ", ".join(ref["urn"] for ref in out_refs) if out_refs else "none"
+    return (
+        f"{prefix} URT({', '.join(urt_parts)}) URI({uri_raw}) "
+        f"URN_IN({in_str}) URN_OUT({out_str}) STATUS({eff_status}){contract_clause}"
+    )
+
+
+def _build_urt_envelope(at_iso: str, eff_at: int, eff_anchor: str | None) -> dict[str, Any]:
+    return {
+        "kind": "relative" if eff_anchor else "instant",
+        "at": at_iso,
+        "at_us": eff_at,
+        "time_path": time_path(eff_at),
+        "start": None,
+        "end": None,
+        "step_seconds": 0,
+        "anchor": eff_anchor,
+        "tzid": "UTC",
+        "urt_uri": f"urt:v1:instant:{at_iso}",
+    }
+
+
+def _resolve_record_summary(
+    summary: str,
+    redact: Callable[[str], str] | None,
+    contract_id: str | None,
+    prefix: str,
+    uri_raw: str,
+) -> str:
+    clean_summary = redact(summary) if redact is not None else summary
+    if clean_summary:
+        return clean_summary
+    return f"CONTRACT {contract_id}" if contract_id else f"{prefix} {uri_raw}"
+
+
 def build_record(
     *,
     kind: str,
@@ -142,66 +265,23 @@ def build_record(
     redact: Callable[[str], str] | None = None,
 ) -> dict[str, Any]:
     """Build a canonical 5-mode record compatible with ``urtlog.dsl``."""
-    if schema not in {URIBUS_RECORD_SCHEMA, LEGACY_RECORD_SCHEMA}:
-        raise ValueError(f"Unsupported record schema: {schema!r}")
-    norm_kind = kind.strip().lower()
-    if norm_kind == "plan":
-        norm_kind = "intent"
-    elif norm_kind == "flow":
-        norm_kind = "template"
-    if norm_kind not in DSL_KIND_PREFIXES:
-        raise ValueError(f"Unsupported UriBus kind: {kind!r}")
-
-    contract_clause = ""
-    contract_id = None
-    if norm_kind == "contract":
-        contract_clause, contract_id = _contract_clause(metadata)
-
+    norm_kind = _normalize_record_kind(kind, schema)
+    contract_clause, contract_id = _contract_clause(metadata) if norm_kind == "contract" else ("", None)
     eff_status = (status or DEFAULT_STATUS_BY_KIND[norm_kind]).strip().lower()
-    eff_at = now_us() if at_us is None else int(at_us)
-    eff_anchor = anchor if anchor is not None else _DEFAULT_ANCHOR.get(norm_kind)
-    eff_stage = stage or (
-        "fired" if norm_kind == "trigger" and eff_status == "fired" else
-        "started" if norm_kind == "log" and eff_status == "started" else
-        "completed" if norm_kind == "contract" and eff_status in {"superseded", "revoked", "expired", "canceled"} else
-        "ratified" if norm_kind == "contract" and eff_status == "active" else
-        _DEFAULT_STAGE[norm_kind]
-    )
+    eff_at, eff_anchor = _resolve_record_timing(norm_kind, at_us, anchor)
+    eff_stage = _resolve_record_stage(norm_kind, eff_status, stage)
     eff_log_type = log_type or _DEFAULT_LOG_TYPE[norm_kind]
-    planned = norm_kind in {"intent", "template"}
-    uri_obj = parse_uri_parts(uri)
-    in_refs = [normalize_ref(ref, planned=planned) for ref in inputs]
-    out_refs = [normalize_ref(ref, planned=planned) for ref in outputs]
-    identifier = event_id or (
-        "evt-"
-        + hashlib.sha256(
-            json.dumps(
-                {
-                    "kind": norm_kind,
-                    "uri": uri_obj["raw"],
-                    "at_us": eff_at,
-                    "run": run_id,
-                    "cause": causation_id,
-                    "status": eff_status,
-                },
-                sort_keys=True,
-                separators=(",", ":"),
-            ).encode("utf-8")
-        ).hexdigest()[:16]
-    )
 
+    uri_obj = parse_uri_parts(uri)
+    in_refs, out_refs = _normalize_record_refs(inputs, outputs, norm_kind in {"intent", "template"})
+    identifier = _compute_record_event_id(
+        norm_kind, uri_obj["raw"], eff_at, run_id, causation_id, eff_status, event_id
+    )
     at_iso = format_us(eff_at)
     prefix = DSL_KIND_PREFIXES[norm_kind]
-    urt_parts = [f"at={at_iso}"]
-    if eff_anchor:
-        urt_parts.append(f"anchor={eff_anchor}")
-    in_str = ", ".join(ref["urn"] for ref in in_refs) if in_refs else "none"
-    out_str = ", ".join(ref["urn"] for ref in out_refs) if out_refs else "none"
-    dsl = (
-        f"{prefix} URT({', '.join(urt_parts)}) URI({uri_obj['raw']}) "
-        f"URN_IN({in_str}) URN_OUT({out_str}) STATUS({eff_status}){contract_clause}"
+    dsl = _format_record_dsl(
+        prefix, at_iso, eff_anchor, uri_obj["raw"], in_refs, out_refs, eff_status, contract_clause
     )
-    clean_summary = redact(summary) if redact is not None else summary
     clean_metadata = _redact(dict(metadata or {}), redact)
 
     return {
@@ -209,18 +289,7 @@ def build_record(
         "event_id": identifier,
         "kind": norm_kind,
         "source": source,
-        "urt": {
-            "kind": "relative" if eff_anchor else "instant",
-            "at": at_iso,
-            "at_us": eff_at,
-            "time_path": time_path(eff_at),
-            "start": None,
-            "end": None,
-            "step_seconds": 0,
-            "anchor": eff_anchor,
-            "tzid": "UTC",
-            "urt_uri": f"urt:v1:instant:{at_iso}",
-        },
+        "urt": _build_urt_envelope(at_iso, eff_at, eff_anchor),
         "uri": uri_obj,
         "inputs": in_refs,
         "outputs": out_refs,
@@ -242,7 +311,7 @@ def build_record(
         "sensitivity": "internal",
         "owner_principal": actor,
         "causation_id": causation_id,
-        "summary": clean_summary or (f"CONTRACT {contract_id}" if contract_id else f"{prefix} {uri_obj['raw']}"),
+        "summary": _resolve_record_summary(summary, redact, contract_id, prefix, uri_obj["raw"]),
         "metadata": clean_metadata,
         "dsl": dsl,
     }
