@@ -1,0 +1,84 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-033",
+  "summary": "Decompose build_record into schema, timing, DSL, and envelope helpers",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-033/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/record_builder.py",
+    "tests/test_record_builder_helpers.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "targetBranch": "main",
+    "acceptedBaseSha": "ae3f51c51a4650e7539e7ca4a258571f38a500fe",
+    "outcome": "Decompose build_record in src/uribus/record_builder.py into focused schema, timing, stage, reference, event ID, DSL, envelope, and summary helpers (build_record AST CC <= 6, every helper AST CC <= 10) with unit tests in tests/test_record_builder_helpers.py.",
+    "nonGoals": [
+      "No behavioral change to UriBus v1 or legacy record builder output or DSL formatting.",
+      "No runtime dependency additions to pyproject.toml.",
+      "No SemVer bump or package release."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "runtimeDependencies": [],
+    "architecture": {
+      "status": "accepted",
+      "decision": "Extract _normalize_record_kind, _resolve_record_timing, _resolve_record_stage, _normalize_record_refs, _compute_record_event_id, _format_record_dsl, _build_urt_envelope, and _resolve_record_summary above build_record.",
+      "components": [
+        {
+          "name": "uribus-record-builder",
+          "paths": [
+            "src/uribus/record_builder.py",
+            "tests/test_record_builder_helpers.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert ticket-033 commit; changes are confined to src/uribus/record_builder.py and tests/test_record_builder_helpers.py."
+    },
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_record_builder_helpers.py tests/test_records_query.py tests/test_hil_timeline.py",
+          "PYTHONPATH=src .venv/bin/python -m pytest -q"
+        ],
+        "evidence": "AST CC of build_record <= 6 and all helpers <= 10; full suite passes."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "./project/governance-check.sh --base ae3f51c51a4650e7539e7ca4a258571f38a500fe",
+          "wellman check"
+        ],
+        "evidence": "Governance and Wellman checks pass with 0 errors."
+      }
+    ]
+  }
+}
