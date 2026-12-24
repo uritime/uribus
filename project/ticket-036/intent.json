@@ -1,0 +1,75 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-036",
+  "summary": "Add PLAN/LOG reference contract with scope and retention (UB-02)",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-036/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/reference_contract.py",
+    "tests/test_reference_contract.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "0d3ea6a30a0a8c95f6f73e56364cc06b7f60a6dc",
+    "targetBranch": "main",
+    "outcome": "Add PLAN/LOG reference contract enforcing scope, immutable revision, digest, restricted vault retention separation, and actor auth (UB-02).",
+    "nonGoals": [
+      "No live LLM calls, network dispatch, secret access, or runtime deployment."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add PLAN/LOG reference contract enforcing scope, immutable revision, digest, restricted vault retention separation, and actor auth (UB-02).",
+      "components": [
+        {
+          "name": "ticket-036",
+          "paths": [
+            "src/uribus/reference_contract.py",
+            "tests/test_reference_contract.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add src/uribus/reference_contract.py."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the ticket commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "pytest -q tests/test_reference_contract.py"
+        ],
+        "evidence": "tests/test_reference_contract.py"
+      }
+    ]
+  }
+}
