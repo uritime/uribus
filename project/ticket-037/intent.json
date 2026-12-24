@@ -1,0 +1,75 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-037",
+  "summary": "Add enterprise I/O event normalization and replay guard (UB-03)",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-037/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/enterprise_events.py",
+    "tests/test_enterprise_events.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "0d3ea6a30a0a8c95f6f73e56364cc06b7f60a6dc",
+    "targetBranch": "main",
+    "outcome": "Add 7-channel enterprise/IO event normalization with secret blocking and idempotent replay guard (UB-03).",
+    "nonGoals": [
+      "No live LLM calls, network dispatch, secret access, or runtime deployment."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add 7-channel enterprise/IO event normalization with secret blocking and idempotent replay guard (UB-03).",
+      "components": [
+        {
+          "name": "ticket-037",
+          "paths": [
+            "src/uribus/enterprise_events.py",
+            "tests/test_enterprise_events.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add src/uribus/enterprise_events.py."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the ticket commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "pytest -q tests/test_enterprise_events.py"
+        ],
+        "evidence": "tests/test_enterprise_events.py"
+      }
+    ]
+  }
+}
