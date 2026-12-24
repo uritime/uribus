@@ -1,0 +1,75 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-035",
+  "summary": "Add correlated benchmark attempt lifecycle on URIBus (UB-01)",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-035/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/benchmark_correlation.py",
+    "tests/test_benchmark_correlation.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "d84aa6fb9cf1f3f88c45ddd69a8bfa1b6f22fa3f",
+    "targetBranch": "main",
+    "outcome": "Add correlated PLAN -> proposal -> test -> final benchmark attempt lifecycle on URIBus with distinct retry results and deduplicated final result (UB-01).",
+    "nonGoals": [
+      "No live LLM calls, network dispatch, runtime deployment, or authority escalation."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 30,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add correlated PLAN -> proposal -> test -> final benchmark attempt lifecycle on URIBus with distinct retry results and deduplicated final result (UB-01).",
+      "components": [
+        {
+          "name": "benchmark_correlation",
+          "paths": [
+            "src/uribus/benchmark_correlation.py",
+            "tests/test_benchmark_correlation.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add src/uribus/benchmark_correlation.py (register_correlated_benchmark_handlers, run_correlated_attempt)."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the ticket commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "pytest -q tests/test_benchmark_correlation.py"
+        ],
+        "evidence": "tests/test_benchmark_correlation.py"
+      }
+    ]
+  }
+}
