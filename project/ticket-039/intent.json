@@ -1,0 +1,81 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-039",
+  "summary": "Add typed plan priority, gap and evidence events",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-039/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/information/plan-events.md",
+    "src/uribus/__init__.py",
+    "src/uribus/plan_events.py",
+    "tests/test_plan_events.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "dc2f74f1301b7b631a24e2da44f2e75b7d9004a7",
+    "targetBranch": "main",
+    "outcome": "Plan priority, gaps and evidence travel as typed native records that replay to one state.",
+    "nonGoals": [
+      "A second bus, store or cursor.",
+      "Authenticate actors or write to Planfile.",
+      "Change the runtime or deploy."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Closed payloads inside build_record metadata and an in-memory projection over the existing cursor.",
+      "components": [
+        {
+          "name": "plan-events",
+          "paths": [
+            "src/uribus/plan_events.py",
+            "src/uribus/__init__.py",
+            "tests/test_plan_events.py",
+            "docs/information/plan-events.md"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add src/uribus/plan_events.py."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "pytest -q tests/test_plan_events.py"
+        ],
+        "evidence": "36 tests, with 1503 events in 17 pages."
+      }
+    ]
+  }
+}
