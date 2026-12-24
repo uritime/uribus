@@ -23,7 +23,7 @@
   "conflictsWith": [],
   "integrationTicket": null,
   "delivery": {
-    "acceptedBaseSha": "d84aa6fb9cf1f3f88c45ddd69a8bfa1b6f22fa3f",
+    "acceptedBaseSha": "0d3ea6a30a0a8c95f6f73e56364cc06b7f60a6dc",
     "targetBranch": "main",
     "outcome": "Add 7-channel enterprise/IO event normalization with secret blocking and idempotent replay guard (UB-03).",
     "nonGoals": [

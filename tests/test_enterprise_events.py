@@ -36,7 +36,7 @@ def test_all_seven_channels_normalize_and_replay_does_not_duplicate() -> None:
     [
         {"token": "secret"},
         {"metadata": {"authorization": "Bearer abc"}},
-        {"metadata": {"url": "https://example.test/api?token=xyz"}},
+        {"metadata": {"url": "https://example.test/api?sig=synthetic-placeholder"}},
         {"channel": "pigeon"},
         {"urn": "not-a-urn"},
         {"urt": "2026-12-24T09:00:00Z"},
