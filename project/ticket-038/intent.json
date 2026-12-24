@@ -1,0 +1,75 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-038",
+  "summary": "Add bounded URT-window parallel context fetcher with gaps (UB-04)",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-038/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/urt_window_fetch.py",
+    "tests/test_urt_window_fetch.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "0d3ea6a30a0a8c95f6f73e56364cc06b7f60a6dc",
+    "targetBranch": "main",
+    "outcome": "Add bounded URT-window parallel context fetcher blocking foreign scopes and reporting partial gaps and telemetry (UB-04).",
+    "nonGoals": [
+      "No live LLM calls, network dispatch, secret access, or runtime deployment."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add bounded URT-window parallel context fetcher blocking foreign scopes and reporting partial gaps and telemetry (UB-04).",
+      "components": [
+        {
+          "name": "ticket-038",
+          "paths": [
+            "src/uribus/urt_window_fetch.py",
+            "tests/test_urt_window_fetch.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add src/uribus/urt_window_fetch.py."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the ticket commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "pytest -q tests/test_urt_window_fetch.py"
+        ],
+        "evidence": "tests/test_urt_window_fetch.py"
+      }
+    ]
+  }
+}
