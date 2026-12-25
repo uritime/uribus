@@ -1,0 +1,78 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-041",
+  "summary": "Return from the URT window fetch at its deadline (UB-04)",
+  "workstream": "integration",
+  "classification": {
+    "kind": "BUG",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-041/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/information/urt-window-fetch.md",
+    "src/uribus/urt_window_fetch.py",
+    "tests/test_urt_window_fetch.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "a4e5edb3252c85e656f52164d064a2f057dbd377",
+    "targetBranch": "main",
+    "outcome": "The URT window fetch returns at its deadline with partial results and gaps.",
+    "nonGoals": [
+      "No network client in the package",
+      "No retry or cache"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 3,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Wait for the whole set until the deadline, then shut the pool down without waiting and cancel queued requests.",
+      "components": [
+        {
+          "name": "urt-window-fetch",
+          "paths": [
+            "src/uribus/urt_window_fetch.py",
+            "tests/test_urt_window_fetch.py",
+            "docs/information/urt-window-fetch.md"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Optional network_mode argument."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python -m pytest -q tests/test_urt_window_fetch.py"
+        ],
+        "evidence": "tests/test_urt_window_fetch.py and docs/information/urt-window-fetch.md"
+      }
+    ]
+  }
+}
