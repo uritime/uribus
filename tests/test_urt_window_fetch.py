@@ -60,10 +60,11 @@ def _fetch(requests: list[dict], fetcher, **options) -> dict:
 
 
 def test_returns_at_the_deadline_while_a_fetch_still_runs() -> None:
-    release, started = threading.Event(), []
+    lock, release, started = threading.Lock(), threading.Event(), []
 
     def fetcher(request: dict) -> dict:
-        started.append(request["id"])
+        with lock:
+            started.append(request["id"])
         if request["id"] != "r0":
             release.wait(10)
         return {"data": request["id"], "bytes": 1}
@@ -78,7 +79,9 @@ def test_returns_at_the_deadline_while_a_fetch_still_runs() -> None:
     assert {gap["reason"] for gap in report["gaps"]} == {"deadline_exceeded"}
     assert len(report["gaps"]) == 5
     time.sleep(0.05)
-    assert started == ["r0", "r1", "r2"], "waiting requests never start after the deadline"
+    with lock:
+        observed = sorted(started)
+    assert observed == ["r0", "r1", "r2"], "waiting requests never start after the deadline"
 
 
 def test_concurrency_limit_and_result_order() -> None:
