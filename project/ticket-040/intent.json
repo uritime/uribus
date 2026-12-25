@@ -1,0 +1,78 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-040",
+  "summary": "Detect changed and corrected enterprise events across restarts (UB-03)",
+  "workstream": "integration",
+  "classification": {
+    "kind": "BUG",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-040/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/information/enterprise-events.md",
+    "src/uribus/enterprise_events.py",
+    "tests/test_enterprise_events.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "a4e5edb3252c85e656f52164d064a2f057dbd377",
+    "targetBranch": "main",
+    "outcome": "Enterprise events keep one identity per producer, report changed content and survive a restart.",
+    "nonGoals": [
+      "No second bus, store or broker client",
+      "No device control"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 3,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Follow the plan-event pattern: identity from scope, source and producer number, content digest, state rebuilt from the existing stream.",
+      "components": [
+        {
+          "name": "enterprise-events",
+          "paths": [
+            "src/uribus/enterprise_events.py",
+            "tests/test_enterprise_events.py",
+            "docs/information/enterprise-events.md"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Event schema v2, build_enterprise_record, EventReplayGuard.restore."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python -m pytest -q tests/test_enterprise_events.py"
+        ],
+        "evidence": "tests/test_enterprise_events.py"
+      }
+    ]
+  }
+}
