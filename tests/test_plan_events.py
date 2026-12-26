@@ -2,12 +2,21 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 
 import pytest
 
-from uribus.plan_events import PlanEventError, PlanProjection, build_plan_event, validate_plan_event
+from uribus.plan_events import (
+    PlanEventError,
+    PlanProjection,
+    build_plan_event,
+    commit_plan_checkpoint,
+    restore_plan_projection,
+    validate_plan_event,
+)
 from uribus.records import read_records, write_jsonl
-from uribus.subscriptions import DurableSubscriptionStore
+from uribus.subscriptions import DurableSubscriptionStore, SubscriptionError
 
 SCOPE = "scope://github.com/uritime/uribus"
 GAP = "urn:uritime:gap:pilot"
@@ -161,3 +170,101 @@ def test_stream_of_1500_events_in_pages_with_a_crash(tmp_path):
     expected, _ = project(*records)
     assert projection.to_dict() == expected.to_dict()
     assert {p["revision"] for p in projection.priorities.values()} == {15}
+
+
+def test_separate_process_restart_restores_atomic_checkpoint(tmp_path):
+    """Two separate Python processes share only the JSONL log and SQLite store."""
+    records = [opened(), evidence("e1"), move("resolved", "r1", "e1", 1)]
+    records += [priority(f"p{n}", ("high", "low")[n % 2], n // 100, f"urn:example:task:{n % 100}") for n in range(1500)]
+    path = tmp_path / "plan.jsonl"
+    store_path = tmp_path / "cursors.sqlite"
+    write_jsonl(path, records)
+
+    worker = (
+        "import json, sys\n"
+        "from pathlib import Path\n"
+        "from uribus.plan_events import commit_plan_checkpoint, restore_plan_projection\n"
+        "from uribus.records import read_records\n"
+        "from uribus.subscriptions import DurableSubscriptionStore\n"
+        "mode, log_path, db_path, scope = sys.argv[1:5]\n"
+        "with DurableSubscriptionStore(db_path) as store:\n"
+        "    if mode == 'part1':\n"
+        "        store.register('projector', 'plan')\n"
+        "        projection, _ = restore_plan_projection(store, 'projector', 'plan', scope)\n"
+        "        for idx in range(5):\n"
+        "            page = store.fetch('projector', 'plan', read_records([Path(log_path)]), limit=100)\n"
+        "            for record in page:\n"
+        "                projection.apply(record)\n"
+        "            if idx < 4:\n"
+        "                commit_plan_checkpoint(store, 'projector', 'plan', store.cursor('projector', 'plan').delivered_position, projection)\n"
+        "        # Simulate crash after page 5 fetch, before ack/snapshot commit.\n"
+        "    else:\n"
+        "        projection, cursor = restore_plan_projection(store, 'projector', 'plan', scope)\n"
+        "        assert cursor.acked_position == 399, cursor\n"
+        "        assert len(projection._seen) == 400, len(projection._seen)\n"
+        "        store.resume('projector', 'plan')\n"
+        "        outcomes = []\n"
+        "        while True:\n"
+        "            page = store.fetch('projector', 'plan', read_records([Path(log_path)]), limit=100)\n"
+        "            if not page:\n"
+        "                break\n"
+        "            outcomes.extend(projection.apply(record) for record in page)\n"
+        "            commit_plan_checkpoint(store, 'projector', 'plan', store.cursor('projector', 'plan').delivered_position, projection)\n"
+        "        print(json.dumps({'applied': outcomes.count('applied'), 'duplicate': outcomes.count('duplicate'), 'state': projection.to_dict()}))\n"
+    )
+    subprocess.run([sys.executable, "-c", worker, "part1", str(path), str(store_path), SCOPE], check=True)
+    result = subprocess.run(
+        [sys.executable, "-c", worker, "part2", str(path), str(store_path), SCOPE],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    payload = json.loads(result.stdout)
+    expected, _ = project(*records)
+    assert payload["applied"] == 1103
+    assert payload["duplicate"] == 0
+    assert payload["state"] == expected.to_dict()
+    assert payload["state"]["gaps"][GAP]["state"] == "resolved"
+    assert {p["revision"] for p in payload["state"]["priorities"].values()} == {15}
+
+
+def test_atomic_checkpoint_fail_closed_and_rewind(tmp_path):
+    records = [opened(), evidence("e1"), move("resolved", "r1", "e1", 1)]
+    path = tmp_path / "plan.jsonl"
+    store_path = tmp_path / "cursors.sqlite"
+    write_jsonl(path, records)
+
+    with DurableSubscriptionStore(store_path) as store:
+        store.register("projector", "plan")
+        page = store.fetch("projector", "plan", read_records([path]), limit=2)
+        projection = PlanProjection(SCOPE)
+        for record in page:
+            projection.apply(record)
+        # Cursor without snapshot fails closed on restore.
+        store.ack("projector", "plan", 0)
+        with pytest.raises(PlanEventError, match="snapshot missing"):
+            restore_plan_projection(store, "projector", "plan", SCOPE)
+        # Committing beyond delivered_position rolls back atomically.
+        with pytest.raises(SubscriptionError):
+            commit_plan_checkpoint(store, "projector", "plan", 2, projection)
+        assert store.cursor("projector", "plan").acked_position == 0
+        assert store.load_state("projector", "plan") is None
+        # Valid atomic checkpoint restores exact projection.
+        commit_plan_checkpoint(store, "projector", "plan", 1, projection)
+        restored, cursor = restore_plan_projection(store, "projector", "plan", SCOPE)
+        assert cursor.acked_position == 1
+        assert restored.to_dict() == projection.to_dict()
+        # Wrong scope fails closed.
+        with pytest.raises(PlanEventError, match="scope mismatch"):
+            restore_plan_projection(store, "projector", "plan", SCOPE + "/other")
+        # Tampered snapshot state fails closed.
+        snap = projection.to_snapshot(acked_position=1)
+        snap["state"]["gaps"][GAP]["state"] = "resolved"
+        with pytest.raises(PlanEventError, match="state mismatch"):
+            PlanProjection.from_snapshot(snap, expected_scope=SCOPE)
+        # Rewind clears saved snapshot so replay starts clean.
+        store.rewind("projector", "plan", 0)
+        assert store.load_state("projector", "plan") is None
+        empty, rewound = restore_plan_projection(store, "projector", "plan", SCOPE)
+        assert rewound.acked_position == -1
+        assert empty.to_dict()["gaps"] == {}

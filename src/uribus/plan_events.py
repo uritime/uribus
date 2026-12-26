@@ -20,6 +20,8 @@ from .enterprise_events import _scan_no_secrets
 from .record_builder import build_record
 
 PLAN_EVENT_SCHEMA = "uritime.uribus.plan-event/v1"
+PLAN_SNAPSHOT_SCHEMA = "uritime.uribus.plan-projection-snapshot/v1"
+_SNAPSHOT_FIELDS = ("schema", "scope", "acked_position", "seen", "state")
 PRIORITIES = ("critical", "high", "normal", "low")
 # "revision" is the number of accepted changes of the subject before this one.
 EVENT_FIELDS: dict[str, tuple[str, ...]] = {
@@ -213,14 +215,122 @@ class PlanProjection:
         return {"schema": "uritime.uribus.plan-projection/v1", "scope": self.scope, "authority": "none",
                 "priorities": public(self.priorities), "gaps": public(self.gaps), "evidence": public(self.evidence)}
 
+    def to_snapshot(self, *, acked_position: int | None = None) -> dict[str, Any]:
+        """Return a JSON-ready snapshot preserving applied events and cursor position."""
+        if acked_position is not None and (type(acked_position) is not int or acked_position < 0):
+            raise PlanEventError("invalid acked_position")
+        return {
+            "schema": PLAN_SNAPSHOT_SCHEMA,
+            "scope": self.scope,
+            "acked_position": acked_position,
+            "seen": [[event_id, copy.deepcopy(event)] for event_id, event in self._seen.items()],
+            "state": self.to_dict(),
+        }
+
+    @classmethod
+    def from_snapshot(
+        cls,
+        snapshot: Mapping[str, Any],
+        *,
+        expected_scope: str | None = None,
+    ) -> tuple["PlanProjection", int | None]:
+        """Rebuild and verify a projection from a snapshot, failing closed on any drift."""
+        _closed(snapshot, _SNAPSHOT_FIELDS, "plan projection snapshot")
+        if snapshot["schema"] != PLAN_SNAPSHOT_SCHEMA:
+            raise PlanEventError("unsupported plan projection snapshot schema")
+        scope = snapshot["scope"]
+        _check(_SCOPE, scope, "scope")
+        if expected_scope is not None and scope != expected_scope:
+            raise PlanEventError("snapshot scope mismatch")
+        acked_position = snapshot["acked_position"]
+        if acked_position is not None and (type(acked_position) is not int or acked_position < 0):
+            raise PlanEventError("invalid acked_position")
+        seen = snapshot["seen"]
+        if not isinstance(seen, list):
+            raise PlanEventError("snapshot seen must be a list")
+        projection = cls(scope)
+        for item in seen:
+            if not isinstance(item, (list, tuple)) or len(item) != 2:
+                raise PlanEventError("snapshot seen entry must be [event_id, event]")
+            event_id, raw_event = item
+            if not isinstance(event_id, str):
+                raise PlanEventError("snapshot event_id must be a string")
+            event = validate_plan_event(raw_event)
+            if event["scope"] != scope:
+                raise PlanEventError("snapshot event scope mismatch")
+            if plan_event_id(event["scope"], event["idempotency_key"]) != event_id:
+                raise PlanEventError("snapshot event_id mismatch")
+            if event_id in projection._seen:
+                raise PlanEventError("duplicate event_id in snapshot")
+            reason = projection._change(event_id, event)
+            if reason:
+                raise PlanEventError(f"snapshot event rejected:{reason}")
+            projection._seen[event_id] = event
+        if projection.to_dict() != snapshot["state"]:
+            raise PlanEventError("snapshot state mismatch")
+        return projection, acked_position
+
+
+def commit_plan_checkpoint(
+    store: Any,
+    consumer_id: str,
+    stream: str,
+    position: int,
+    projection: PlanProjection,
+    *,
+    at_s: float | None = None,
+) -> Any:
+    """Persist ``projection`` and advance ``store`` cursor atomically in one SQLite transaction."""
+    payload = json.dumps(
+        projection.to_snapshot(acked_position=position),
+        sort_keys=True,
+        ensure_ascii=False,
+        allow_nan=False,
+    )
+    return store.ack_with_state(consumer_id, stream, position, payload, at_s=at_s)
+
+
+def restore_plan_projection(
+    store: Any,
+    consumer_id: str,
+    stream: str,
+    scope: str,
+) -> tuple[PlanProjection, Any]:
+    """Restore ``PlanProjection`` paired with ``store`` cursor; fail closed if state is missing or mismatched."""
+    _check(_SCOPE, scope, "scope")
+    cursor = store.cursor(consumer_id, stream)
+    saved = store.load_state(consumer_id, stream)
+    if cursor is None:
+        if saved is not None:
+            raise PlanEventError("projection snapshot exists without cursor")
+        return PlanProjection(scope), None
+    if saved is None:
+        if cursor.acked_position >= 0:
+            raise PlanEventError("projection snapshot missing for non-empty cursor")
+        return PlanProjection(scope), cursor
+    saved_position, raw_json = saved
+    if saved_position != cursor.acked_position:
+        raise PlanEventError("projection snapshot cursor mismatch")
+    try:
+        snapshot = json.loads(raw_json)
+    except (TypeError, ValueError) as exc:
+        raise PlanEventError("corrupt projection snapshot JSON") from exc
+    projection, snap_position = PlanProjection.from_snapshot(snapshot, expected_scope=scope)
+    if snap_position != cursor.acked_position:
+        raise PlanEventError("projection snapshot cursor mismatch")
+    return projection, cursor
+
 
 __all__ = [
     "EVENT_FIELDS",
     "PLAN_EVENT_SCHEMA",
+    "PLAN_SNAPSHOT_SCHEMA",
     "PRIORITIES",
     "PlanEventError",
     "PlanProjection",
     "build_plan_event",
+    "commit_plan_checkpoint",
     "plan_event_id",
+    "restore_plan_projection",
     "validate_plan_event",
 ]
