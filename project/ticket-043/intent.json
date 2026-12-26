@@ -1,0 +1,81 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-043",
+  "summary": "Persist PlanProjection snapshot atomically with subscription cursor (tc-06)",
+  "workstream": "integration",
+  "classification": {
+    "kind": "BUG",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-043/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/plan_events.py",
+    "src/uribus/subscriptions.py",
+    "tests/test_plan_events.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "41e9bef725e490ee9dcecf3f20b9ab0796b92606",
+    "targetBranch": "main",
+    "outcome": "PlanProjection state and DurableSubscriptionStore cursor commit atomically in one SQLite transaction, surviving separate-process restarts and failing closed on missing or tampered snapshots.",
+    "nonGoals": [
+      "Add a second bus, broker, or cursor store.",
+      "Authenticate actors or write to Planfile."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 3,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 2,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add a subscription_state table inside DurableSubscriptionStore updated in the same transaction as acked_position, paired with PlanProjection.to_snapshot/from_snapshot and commit_plan_checkpoint/restore_plan_projection helpers.",
+      "components": [
+        {
+          "name": "plan-events-checkpoint",
+          "paths": [
+            "src/uribus/plan_events.py",
+            "src/uribus/subscriptions.py",
+            "tests/test_plan_events.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add ack_with_state and load_state on DurableSubscriptionStore.",
+        "Add to_snapshot, from_snapshot, commit_plan_checkpoint, and restore_plan_projection in plan_events."
+      ],
+      "dataChanges": [
+        "Create subscription_state table in the existing SQLite cursor database."
+      ],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "pytest -q tests/test_plan_events.py tests/test_subscriptions.py"
+        ],
+        "evidence": "Separate-process restart restores exact snapshot+cursor across 1503 events without drift or duplicate application."
+      }
+    ]
+  }
+}

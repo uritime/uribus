@@ -112,6 +112,14 @@ class DurableSubscriptionStore:
                     PRIMARY KEY (consumer_id, stream)
                 );
                 CREATE INDEX IF NOT EXISTS idx_subscription_stream ON subscription_cursors(stream, consumer_id);
+                CREATE TABLE IF NOT EXISTS subscription_state (
+                    consumer_id TEXT NOT NULL,
+                    stream TEXT NOT NULL,
+                    acked_position INTEGER NOT NULL,
+                    state_json TEXT NOT NULL,
+                    updated_at_s REAL,
+                    PRIMARY KEY (consumer_id, stream)
+                );
                 """
             )
 
@@ -253,6 +261,61 @@ class DurableSubscriptionStore:
             assert updated is not None
             return self._cursor(updated)
 
+    def ack_with_state(
+        self,
+        consumer_id: str,
+        stream: str,
+        position: int,
+        state_json: str,
+        *,
+        at_s: float | None = None,
+    ) -> SubscriptionCursor:
+        """Advance ``acked_position`` and persist serialized consumer state in one transaction."""
+        consumer = _text(consumer_id, "consumer_id")
+        topic = _text(stream, "stream")
+        position = _nonnegative_int(position, "position")
+        if not isinstance(state_json, str) or not state_json:
+            raise SubscriptionError("state_json must be a non-empty string")
+        when = _timestamp(at_s)
+        with self._lock, self._conn:
+            row = self._fetch_cursor(consumer, topic)
+            if row is None:
+                raise SubscriptionError("subscription cursor is not registered")
+            cursor = self._cursor(row)
+            if position > cursor.delivered_position:
+                raise SubscriptionError("cannot ack a position that has not been delivered")
+            if position < cursor.acked_position:
+                raise SubscriptionError("cannot commit state behind acked_position")
+            self._conn.execute(
+                "UPDATE subscription_cursors SET acked_position = ?, next_position = ?, updated_at_s = ? "
+                "WHERE consumer_id = ? AND stream = ?",
+                (position, max(cursor.next_position, position + 1), when, consumer, topic),
+            )
+            self._conn.execute(
+                "INSERT INTO subscription_state (consumer_id, stream, acked_position, state_json, updated_at_s) "
+                "VALUES (?, ?, ?, ?, ?) "
+                "ON CONFLICT(consumer_id, stream) DO UPDATE SET "
+                "acked_position = excluded.acked_position, state_json = excluded.state_json, "
+                "updated_at_s = excluded.updated_at_s",
+                (consumer, topic, position, state_json, when),
+            )
+            updated = self._fetch_cursor(consumer, topic)
+            assert updated is not None
+            return self._cursor(updated)
+
+    def load_state(self, consumer_id: str, stream: str) -> tuple[int, str] | None:
+        """Return ``(acked_position, state_json)`` saved with the cursor, or None."""
+        consumer = _text(consumer_id, "consumer_id")
+        topic = _text(stream, "stream")
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT acked_position, state_json FROM subscription_state WHERE consumer_id = ? AND stream = ?",
+                (consumer, topic),
+            ).fetchone()
+        if row is None:
+            return None
+        return int(row["acked_position"]), str(row["state_json"])
+
     def resume(self, consumer_id: str, stream: str, *, at_s: float | None = None) -> SubscriptionCursor:
         """Reset the delivery frontier to the first unacked position."""
         consumer = _text(consumer_id, "consumer_id")
@@ -314,6 +377,10 @@ class DurableSubscriptionStore:
                 "UPDATE subscription_cursors SET next_position = ?, acked_position = ?, updated_at_s = ? "
                 "WHERE consumer_id = ? AND stream = ?",
                 (position, position - 1, when, consumer, topic),
+            )
+            self._conn.execute(
+                "DELETE FROM subscription_state WHERE consumer_id = ? AND stream = ?",
+                (consumer, topic),
             )
             updated = self._fetch_cursor(consumer, topic)
             assert updated is not None
