@@ -11,3 +11,8 @@ __pycache__/
 *.egg-info/
 /.venv/
 /.goal_test_report.xml
+
+# Repository-local worktrees and operational state
+*.egg
+build/
+dist/

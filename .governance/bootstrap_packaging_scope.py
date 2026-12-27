@@ -35,6 +35,43 @@ SUPPORTED_MARKERS = frozenset({'pyproject.toml', 'package.json'})
 ADOPTION_CONTROLS = frozenset({'.gitattributes', '.gitignore', 'CHANGELOG.md',
                                'VERSION', 'project.bat', 'project.sh'})
 BOOTSTRAP_RECEIPT = '.subactor/receipts/bootstrap-adoption.json'
+# The same four carriers the pinned adopter's --bootstrap-native-adoption
+# treats as committed native governance. Other tracked files under
+# .governance/ (for example goal's delivery-events.jsonl) are not governance
+# and must not turn a fresh base into an "existing governance" base (#715).
+NATIVE_GOVERNANCE_CARRIERS = ('manifest.json', 'manifest.lock.json',
+                              'manifest.base.json', 'package-manifest.json')
+
+
+# Container prerequisites (#715 item 2): a first adoption must pin existing
+# images (GOV-DOCKER-002) but no ticket owns those files yet. Only names that
+# the installer-bound .governance/manifest.json declares under docker and that
+# have a container file shape at the repository root can join the scope.
+CONTAINER_FILE = re.compile(
+    r'(?:Dockerfile(?:\.[A-Za-z0-9_-]+)?|[A-Za-z0-9_-]+\.Dockerfile'
+    r'|(?:docker-)?compose(?:\.[A-Za-z0-9_-]+)?\.ya?ml)')
+
+
+def container_prerequisites(root, files):
+    """Return the manifest-declared container files this bootstrap may scope."""
+    manifest_path = '.governance/manifest.json'
+    manifest_raw = raw(root / manifest_path)
+    require(files.get(manifest_path) == sha(manifest_raw), 'container_contract_unbound')
+    docker = store.decode(manifest_raw).get('docker')
+    require(isinstance(docker, dict), 'container_contract_invalid')
+    names = set()
+    for key in ('dockerfiles', 'composeFiles'):
+        values = docker.get(key, [])
+        require(isinstance(values, list) and all(isinstance(value, str) for value in values),
+                'container_contract_invalid')
+        names.update(value for value in values if CONTAINER_FILE.fullmatch(value))
+    return names
+
+
+def native_governance_at(root, revision):
+    """Return whether *revision* commits any native governance carrier."""
+    names = ['.governance/' + name for name in NATIVE_GOVERNANCE_CARRIERS]
+    return bool(store.git(root, 'ls-tree', '--name-only', revision, '--', *names))
 require, sha, encoded = store.require, store.sha, store.encoded
 
 
@@ -103,11 +140,14 @@ def pinned_packaging(root, primary, request):
     contract = store.decode(contract_raw).get('packaging', {})
     require(isinstance(contract, dict), 'packaging_contract_invalid')
     markers = {row.get('marker') for row in contract.values() if isinstance(row, dict)}
-    require(set(request['paths']) <= markers & SUPPORTED_MARKERS, 'path_is_not_published_packaging_marker')
+    allowed = markers & SUPPORTED_MARKERS
+    if not set(request['paths']) <= allowed:
+        allowed = allowed | container_prerequisites(root, files)
+    require(set(request['paths']) <= allowed, 'path_is_not_published_packaging_marker')
     if receipt['bootstrapKind'] == 'legacy-scaffold':
         start.bootstrap_scaffold_at_head(root, request['headSha'])
     else:
-        require(not store.git(root, 'ls-tree', request['headSha'], '--', '.governance'), 'fresh_base_has_governance')
+        require(not native_governance_at(root, request['headSha']), 'fresh_base_has_governance')
     for name in request['paths']:
         content = raw(root / name)
         row = store.git(root, 'ls-tree', request['headSha'], '--', name)
@@ -213,7 +253,7 @@ def first_adoption_transaction(root, primary, request, lease_raw, intent_raw, ac
     receipt_bytes = raw(primary / BOOTSTRAP_RECEIPT)
     require(sha(receipt_bytes) == request['bootstrapReceiptSha256'], 'bootstrap_receipt_changed')
     receipt = store.decode(receipt_bytes)
-    require(receipt.get('bootstrapKind') == 'fresh', 'fresh_bootstrap_receipt_required')
+    require(receipt.get('bootstrapKind') in {'fresh', 'legacy-scaffold'}, 'first_adoption_bootstrap_receipt_required')
     common = store.git(primary, 'rev-parse', '--path-format=absolute', '--git-common-dir')
     start.validate_bootstrap_receipt(primary, receipt, head, common)
     manifest = store.decode(raw(primary / '.governance/manifest.json'))
