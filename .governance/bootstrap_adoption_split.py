@@ -167,7 +167,7 @@ def transaction(root, primary, request, lease_raw, intent_raw, actor, session, s
     require(start.configured_mode(root) == 'files'
             and base == store.git(root, 'rev-parse', '--verify', 'refs/remotes/origin/' + target)
             and base == store.git(root, 'merge-base', base, head)
-            and not store.git(root, 'ls-tree', base, '--', '.governance'), 'fresh_target_base_required')
+            and not scope.native_governance_at(root, base), 'fresh_target_base_required')
     carrier = 'project/' + ticket
     original_intent = gate.git_output(root, ['show', head + ':' + carrier + '/intent.json'])
     require(original_intent == intent_raw, 'original_intent_must_be_committed')

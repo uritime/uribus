@@ -28,8 +28,8 @@ uribus = "uribus.cli:main"
 where = ["src"]
 
 [tool.wellmanifest]
-standard = "0.20.168"
-revision = "b7d2de9ad8d1e993262d99cd92d89dfede23a116"
+standard = "0.20.186"
+revision = "d27c2562dc9f0d4caa8c0ce77be9db98658e29ac"
 gate = "project/governance-check.sh"
 
 [tool.pytest.ini_options]
