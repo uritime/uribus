@@ -13,7 +13,7 @@ import json
 import math
 from collections import OrderedDict
 from pathlib import Path
-from typing import Any, Iterable, Iterator, Mapping, Sequence
+from typing import Any, Callable, Iterable, Iterator, Mapping, Sequence
 
 from .time import TimeValueError, format_us, parse_time_us
 
@@ -254,7 +254,12 @@ def expand_record_paths(paths: Iterable[str | Path]) -> list[Path]:
     return unique
 
 
-def iter_jsonl(path: Path, *, strict: bool = True) -> Iterator[dict[str, Any]]:
+def iter_jsonl(
+    path: Path,
+    *,
+    strict: bool = True,
+    parse_float: Callable[[str], Any] | None = None,
+) -> Iterator[dict[str, Any]]:
     """Yield normalized records; a tolerant reader skips a still unfinished last line."""
     with path.open("rb") as stream:
         for lineno, line in enumerate(stream, start=1):
@@ -262,7 +267,7 @@ def iter_jsonl(path: Path, *, strict: bool = True) -> Iterator[dict[str, Any]]:
             if not stripped:
                 continue
             try:
-                raw = json.loads(stripped.decode("utf-8"))
+                raw = json.loads(stripped.decode("utf-8"), parse_float=parse_float)
             except ValueError as exc:
                 if not strict and not line.endswith(b"\n"):
                     return
@@ -273,14 +278,24 @@ def iter_jsonl(path: Path, *, strict: bool = True) -> Iterator[dict[str, Any]]:
                 raise RecordError(f"{path}:{lineno}: {exc}") from exc
 
 
-def read_jsonl(path: Path, *, strict: bool = True) -> list[dict[str, Any]]:
-    return list(iter_jsonl(path, strict=strict))
+def read_jsonl(
+    path: Path,
+    *,
+    strict: bool = True,
+    parse_float: Callable[[str], Any] | None = None,
+) -> list[dict[str, Any]]:
+    return list(iter_jsonl(path, strict=strict, parse_float=parse_float))
 
 
-def read_records(paths: Iterable[str | Path], *, strict: bool = True) -> list[dict[str, Any]]:
+def read_records(
+    paths: Iterable[str | Path],
+    *,
+    strict: bool = True,
+    parse_float: Callable[[str], Any] | None = None,
+) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for path in expand_record_paths(paths):
-        records.extend(iter_jsonl(path, strict=strict))
+        records.extend(iter_jsonl(path, strict=strict, parse_float=parse_float))
     return records
 
 
