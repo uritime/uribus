@@ -1,0 +1,187 @@
+{
+  "schema": "uritime.uribus.atlas-r641-p01-readback/v1",
+  "release": "r6.41",
+  "reviewLabel": "P01",
+  "repository": "uritime/uribus",
+  "ticket": "ticket-051",
+  "baseCommit": "f2ecb5d7288c9a3cc3f78ae9179edca2945c774c",
+  "generatedDate": "2026-12-28",
+  "newCanonicalAtlasIds": 0,
+  "autoImport": false,
+  "executionAuthority": false,
+  "acceptanceGranted": false,
+  "productionGate": "HOLD",
+  "sharedProfileVerification": {
+    "schema": "uritime.uribus.shared-apifit-profile/v1",
+    "runner": "tests/apifit/run_shared_profile.py",
+    "ready": true,
+    "zeroSkipOk": true,
+    "apifitSurfaceAvailable": true,
+    "pytestExitCode": 0,
+    "reasons": [],
+    "targets": [
+      "tests"
+    ],
+    "counts": {
+      "passed": 209,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtestsPassed": 39
+    },
+    "versions": {
+      "apifit": "0.4.1",
+      "jsonschema": "4.26.0",
+      "uribusInstalledMeta": "0.2.0",
+      "uribusPyproject": "0.3.0",
+      "uritimeUrtlog": "0.4.3"
+    }
+  },
+  "defaultProfileVerification": {
+    "apifitProvided": false,
+    "passed": 201,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 8,
+    "subtestsPassed": 39,
+    "skipReasons": [
+      "tests/test_query_api.py:63 missing apifit.engine (1)",
+      "tests/test_query_api.py:82 missing apifit.mapping (7)"
+    ]
+  },
+  "failClosedProbeWithoutApifit": {
+    "exitCode": 2,
+    "ready": false,
+    "availableModules": [
+      "uribus",
+      "urtlog"
+    ],
+    "missingModules": [
+      "apifit",
+      "apifit.engine",
+      "apifit.mapping",
+      "jsonschema"
+    ]
+  },
+  "decimalJsonlSanityCheck": {
+    "rawInput": "12345678901234567890.12345678",
+    "type": "Decimal",
+    "exact": true
+  },
+  "crossRepoReadback": [
+    {
+      "repository": "uritime/uribus",
+      "head": "f2ecb5d7288c9a3cc3f78ae9179edca2945c774c",
+      "prs": [
+        {
+          "number": 59,
+          "state": "MERGED",
+          "mergeCommit": "f2ecb5d7288c9a3cc3f78ae9179edca2945c774c",
+          "evidenceClass": "autonomous-validator-proof"
+        }
+      ],
+      "status": "SHARED_PROFILE_VERIFIED_ZERO_SKIP"
+    },
+    {
+      "repository": "cotutorial/cotutorial",
+      "head": "4eb6fdb6bf364b70eedf5cc3fe669abf1cd1b06c",
+      "prs": [
+        {
+          "number": 355,
+          "state": "MERGED",
+          "mergeCommit": "c66255f0472121d6a6cf3de2105ffeb72d865565",
+          "mergedBy": "tom-sapletta-com",
+          "evidenceClass": "manual-owner-override"
+        },
+        {
+          "number": 356,
+          "state": "MERGED",
+          "mergeCommit": "4eb6fdb6bf364b70eedf5cc3fe669abf1cd1b06c",
+          "mergedBy": "app/ifuri-validator-agent",
+          "evidenceClass": "autonomous-validator-proof"
+        }
+      ],
+      "notes": "Live multi-LLM B5 remains NOT_RUN."
+    },
+    {
+      "repository": "semcod/apifit",
+      "head": "e8540034f5aaf1505c78ee7dd2940c2e8de74d9a",
+      "prs": [
+        {
+          "number": 42,
+          "state": "MERGED",
+          "mergeCommit": "e8540034f5aaf1505c78ee7dd2940c2e8de74d9a",
+          "mergedBy": "app/ifuri-validator-agent",
+          "evidenceClass": "autonomous-validator-proof"
+        }
+      ]
+    },
+    {
+      "repository": "uritime/urireactor",
+      "head": "ebb3f52e964bc1ca490625976026da2856482c21",
+      "prs": [
+        {
+          "number": 56,
+          "state": "MERGED",
+          "mergeCommit": "0bcdb1a63b3aea6cb60102bf31906a69921f3a00",
+          "mergedBy": "tom-sapletta-com",
+          "evidenceClass": "manual-owner-override"
+        }
+      ],
+      "notes": "48/48 clean observer slots reported; 24h soak and execution remain HOLD / NOT_RUN."
+    },
+    {
+      "repository": "prototypowanie/fabless",
+      "head": "0bd882aaf7bdc53a23611da38a870a214bd0216b",
+      "prs": [
+        {
+          "number": 34,
+          "state": "MERGED",
+          "mergeCommit": "85486e3e0e17b12df78712c4eaebf3b8b035040b",
+          "mergedBy": "app/ifuri-validator-agent",
+          "evidenceClass": "autonomous-validator-proof"
+        },
+        {
+          "number": 36,
+          "state": "MERGED",
+          "mergeCommit": "c905abbf9faa2bf15e81c161751e6cbec1e3076f",
+          "mergedBy": "app/ifuri-validator-agent",
+          "evidenceClass": "autonomous-validator-proof"
+        }
+      ],
+      "notes": "ticket-016 and production remain HOLD."
+    },
+    {
+      "repository": "anonflow-com/anonflow-handoff",
+      "head": "7ee5dbff3cd82f282097110f3586745be0010c07",
+      "prs": [
+        {
+          "number": 13,
+          "state": "MERGED",
+          "mergeCommit": "2448440e8cc3db46794156771c42dd33e7ba98c3",
+          "mergedBy": "app/ifuri-validator-agent",
+          "evidenceClass": "autonomous-validator-proof"
+        },
+        {
+          "number": 14,
+          "state": "MERGED",
+          "mergeCommit": "7ee5dbff3cd82f282097110f3586745be0010c07",
+          "mergedBy": "app/ifuri-validator-agent",
+          "evidenceClass": "autonomous-validator-proof"
+        }
+      ],
+      "notes": "Live cross-device exchange remains HOLD."
+    }
+  ],
+  "disjointParallelWorkLeftUntouched": [
+    "uritime/uribus ticket-050 (pyproject.toml, src/uribus/query_api.py, tests/test_query_api.py)",
+    "dockuri/willapx P02 (active parallel ticket-230 lease and atlas-r641-f0)"
+  ],
+  "notRun": [
+    "Live multi-LLM B5 model qualification sessions",
+    "Production deployments and auto-import",
+    "24h Reactor soak and autonomous execution"
+  ]
+}
