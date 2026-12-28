@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -8,11 +9,13 @@ import pytest
 from uribus.records import (
     LEGACY_RECORD_SCHEMA,
     URIBUS_RECORD_SCHEMA,
+    RecordError,
     filter_records,
     group_by_run,
     iter_jsonl,
     normalize_record,
     read_jsonl,
+    read_records,
     record_index,
     to_uribus_record,
     write_jsonl,
@@ -160,3 +163,44 @@ def test_engine_seam_and_bad_sql():
         run_query([], "select from", engine="duckdb")
     with pytest.raises(QueryError):
         parse_query("select from records where")
+
+
+def test_jsonl_readers_support_optional_parse_float_decimal(tmp_path: Path):
+    base = record("evt-dec", 1_700_000_000_000_000)
+    base["metadata"] = {"step_id": "step-1", "result": {"a": "__A__", "b": "__B__", "c": "__C__", "d": "__D__"}}
+    raw_line = (
+        json.dumps(base)
+        .replace('"__A__"', "9007199254740993.0")
+        .replace('"__B__"', "1.0000000000000001")
+        .replace('"__C__"', "1e-400")
+        .replace('"__D__"', "10e-401")
+    )
+    path = tmp_path / "decimal.jsonl"
+    path.write_text(raw_line + "\n", encoding="utf-8")
+
+    # Default behavior stays float (backwards-compatible).
+    default_rows = read_jsonl(path)
+    assert type(default_rows[0]["metadata"]["result"]["a"]) is float
+
+    for rows in (
+        list(iter_jsonl(path, strict=True, parse_float=Decimal)),
+        read_jsonl(path, strict=True, parse_float=Decimal),
+        read_records([path], strict=True, parse_float=Decimal),
+    ):
+        result = rows[0]["metadata"]["result"]
+        assert type(result["a"]) is Decimal
+        assert result["a"] == Decimal(9007199254740993)
+        assert result["a"] != Decimal(9007199254740992)
+        assert result["b"] != Decimal(1)
+        assert result["c"] != Decimal(0)
+        assert result["c"] == result["d"]
+
+    bad_json = tmp_path / "bad.jsonl"
+    bad_json.write_text("{not-json\n", encoding="utf-8")
+    with pytest.raises(RecordError):
+        read_jsonl(bad_json, strict=True, parse_float=Decimal)
+
+    bad_env = tmp_path / "bad-env.jsonl"
+    bad_env.write_text('{"schema": "unknown.v0", "value": 1.5}\n', encoding="utf-8")
+    with pytest.raises(RecordError):
+        read_jsonl(bad_env, strict=True, parse_float=Decimal)
