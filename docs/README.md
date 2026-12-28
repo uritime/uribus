@@ -9,3 +9,6 @@
 ## Reference and Verification
 - [usage.md](usage.md)
 - [VERIFICATION.md](VERIFICATION.md)
+
+## Analysis
+- [Atlas r6.41 P01: shared offline URI Bus + ApiFit profile and readback](analysis/atlas-r641-p01-shared-apifit-profile-readback.md)
