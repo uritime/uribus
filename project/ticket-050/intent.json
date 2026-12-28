@@ -1,0 +1,93 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-050",
+  "summary": "Add shared apifit-profile extra and fail-closed query_api profile diagnostics",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-050/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "pyproject.toml",
+    "src/uribus/query_api.py",
+    "tests/test_query_api.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "f2ecb5d7288c9a3cc3f78ae9179edca2945c774c",
+    "targetBranch": "main",
+    "outcome": "Declare optional apifit-profile test/runtime extra in pyproject.toml and add fail-closed apifit_profile_status() diagnostics and Mapping/dependency guards in uribus.query_api with regression tests in tests/test_query_api.py.",
+    "nonGoals": [
+      "No core runtime dependencies added to [project.dependencies].",
+      "No edits to src/uribus/__init__.py or tests/apifit/requirements.txt.",
+      "No network calls, external services, or execution authority grants."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 3,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Expose ApiFit's public validation dependencies (jsonschema, rfc3339-validator, pytest) under optional extra apifit-profile in pyproject.toml and surface fail-closed profile diagnostics in src/uribus/query_api.py so the 8 optional ApiFit query tests run with zero skips under URIBUS_REQUIRE_APIFIT=1 while preserving standard CI compatibility.",
+      "components": [
+        {
+          "name": "query_api_apifit_profile",
+          "paths": [
+            "pyproject.toml",
+            "src/uribus/query_api.py",
+            "tests/test_query_api.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add APIFIT_PROFILE_MODULES and apifit_profile_status() to src/uribus/query_api.py without modifying src/uribus/__init__.py."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the ticket commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "URIBUS_REQUIRE_APIFIT=1 python -B -m pytest -rs -q -p no:cacheprovider"
+        ],
+        "evidence": "tests/test_query_api.py"
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python -B -m pytest -rs -q -p no:cacheprovider"
+        ],
+        "evidence": "tests/test_query_api.py"
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 bash project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-050/intent.json"
+      }
+    ]
+  }
+}

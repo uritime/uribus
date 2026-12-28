@@ -20,6 +20,11 @@ Issues = "https://github.com/uritime/uribus/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+apifit-profile = [
+    "pytest>=8.0",
+    "jsonschema>=4.21,<5",
+    "rfc3339-validator>=0.1.4,<1",
+]
 
 [project.scripts]
 uribus = "uribus.cli:main"

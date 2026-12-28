@@ -1,12 +1,20 @@
 import json
+import os
+import tomllib
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from uribus import query_api
 from uribus.query import QueryError, query_paths, run_query
-from uribus.query_api import prepare_query, query_request
-from uribus.records import RecordError, URIBUS_RECORD_SCHEMA, read_records
+from uribus.query_api import (
+    APIFIT_PROFILE_MODULES,
+    apifit_profile_status,
+    prepare_query,
+    query_request,
+)
+from uribus.records import URIBUS_RECORD_SCHEMA, RecordError, read_records
 
 
 @pytest.fixture
@@ -98,3 +106,58 @@ def test_apifit_requirements_pins_private_wheel_offline():
     lines = [line.strip() for line in req.splitlines() if line.strip() and not line.lstrip().startswith("#")]
     assert "--no-index" in lines
     assert "apifit==0.4.1" in lines
+
+
+def test_apifit_shared_profile_enforced_when_required():
+    pyproject = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8"))
+    extras = pyproject["project"]["optional-dependencies"]
+    assert "apifit-profile" in extras
+    joined = "\n".join(extras["apifit-profile"])
+    for pkg in ("pytest", "jsonschema", "rfc3339-validator"):
+        assert pkg in joined
+    if os.environ.get("URIBUS_REQUIRE_APIFIT") == "1":
+        status = apifit_profile_status()
+        assert status["ready"] is True
+        assert status["missing"] == []
+
+
+def test_apifit_profile_status_reports_missing_dependencies(monkeypatch):
+    def _fake_import(name: str):
+        if name in ("apifit.engine", "jsonschema"):
+            raise ModuleNotFoundError(f"No module named '{name}'", name=name)
+        return object()
+
+    monkeypatch.setattr(query_api, "import_module", _fake_import)
+    status = apifit_profile_status()
+    assert status["ready"] is False
+    assert status["missing"] == ["apifit.engine", "jsonschema"]
+    assert status["optionalExtra"] == "apifit-profile"
+    assert status["wheelRequirements"] == "tests/apifit/requirements.txt"
+    assert status["executionAuthority"] is False
+
+
+def test_apifit_profile_status_reports_ready_when_all_present(monkeypatch):
+    monkeypatch.setattr(query_api, "import_module", lambda _name: object())
+    status = apifit_profile_status()
+    assert status["ready"] is True
+    assert status["missing"] == []
+    assert status["available"] == list(APIFIT_PROFILE_MODULES)
+
+
+def test_missing_jsonschema_raises_clear_profile_error(monkeypatch):
+    def _fake_import(name: str):
+        if name == "apifit.engine":
+            return SimpleNamespace(fit=lambda *_a, **_kw: {})
+        if name == "jsonschema":
+            raise ModuleNotFoundError("No module named 'jsonschema'", name="jsonschema")
+        return object()
+
+    monkeypatch.setattr(query_api, "import_module", _fake_import)
+    with pytest.raises(ModuleNotFoundError, match=r"apifit-profile.*tests/apifit/requirements\.txt"):
+        prepare_query({})
+
+
+def test_prepare_query_rejects_non_mapping_arguments():
+    for bad in (None, [], "select *"):
+        with pytest.raises(TypeError, match="query arguments must be a mapping"):
+            prepare_query(bad)  # type: ignore[arg-type]
