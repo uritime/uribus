@@ -1,0 +1,253 @@
+{
+  "schema": "uritime.uribus.atlas-r643-p01-qualification/v1",
+  "release": "r6.43",
+  "reviewLabel": "P01",
+  "repository": "uritime/uribus",
+  "ticket": "ticket-052",
+  "baseCommit": "fd789c11eac8e50ad296f93835585af5424fd0e5",
+  "generatedDate": "2026-12-29",
+  "newCanonicalAtlasIds": 0,
+  "autoImport": false,
+  "executionAuthority": false,
+  "acceptanceGranted": false,
+  "productionGate": "HOLD",
+  "uribusExactHeadQualification": {
+    "head": "fd789c11eac8e50ad296f93835585af5424fd0e5",
+    "sourceVersion": "0.3.0",
+    "runner": "tests/apifit/run_shared_profile.py",
+    "runnerSchema": "uritime.uribus.shared-apifit-profile/v1",
+    "positiveStrictZeroSkip": {
+      "context": "linked-worktree-without-egg-info",
+      "ready": true,
+      "zeroSkipOk": true,
+      "apifitSurfaceAvailable": true,
+      "pytestExitCode": 0,
+      "reasons": [],
+      "counts": {
+        "passed": 217,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0,
+        "subtestsPassed": 39
+      },
+      "versions": {
+        "uribus": "0.2.0",
+        "uritime-urtlog": "0.4.3",
+        "apifit": "0.4.1",
+        "jsonschema": "4.26.0",
+        "rfc3339-validator": null
+      },
+      "sourceVersion": "0.3.0",
+      "distVersionMatchesSource": false,
+      "moduleOrigins": {
+        "uribus": "repo-src",
+        "urtlog": "venv-or-system",
+        "apifit": "extra-path",
+        "apifit.engine": "extra-path",
+        "apifit.mapping": "extra-path",
+        "jsonschema": "extra-path"
+      },
+      "distOriginClasses": {
+        "uribus": "venv-stale-dist-info (0.2.0)",
+        "uritime-urtlog": "venv-site-packages (0.4.3)",
+        "apifit": "extra-path-egg-info (0.4.1)",
+        "jsonschema": "extra-path-site-packages (4.26.0)",
+        "rfc3339-validator": "absent"
+      },
+      "queryApiProfile": {
+        "ready": true,
+        "requiredModules": [
+          "apifit.engine",
+          "apifit.mapping",
+          "jsonschema"
+        ],
+        "available": [
+          "apifit.engine",
+          "apifit.mapping",
+          "jsonschema"
+        ],
+        "missing": [],
+        "optionalExtra": "apifit-profile",
+        "wheelRequirements": "tests/apifit/requirements.txt",
+        "executionAuthority": false
+      },
+      "prepareQueryOk": true,
+      "prepareQueryKeys": [
+        "contractsSha256",
+        "executed",
+        "fields",
+        "mode",
+        "request",
+        "responseStatus",
+        "schema",
+        "source",
+        "target",
+        "via"
+      ]
+    },
+    "positivePrimaryCheckoutProvenance": {
+      "context": "primary-src-with-uribus-egg-info",
+      "ready": true,
+      "sourceVersion": "0.3.0",
+      "distVersionMatchesSource": true,
+      "moduleOrigins": {
+        "uribus": "repo-src",
+        "urtlog": "venv-or-system",
+        "apifit": "extra-path",
+        "apifit.engine": "extra-path",
+        "apifit.mapping": "extra-path",
+        "jsonschema": "extra-path"
+      },
+      "distOriginClasses": {
+        "uribus": "repo-src-egg-info (0.3.0)",
+        "uritime-urtlog": "venv-site-packages (0.4.3)",
+        "apifit": "extra-path-egg-info (0.4.1)",
+        "jsonschema": "extra-path-site-packages (4.26.0)",
+        "rfc3339-validator": "absent"
+      }
+    },
+    "negativeMissingDependencyProbe": {
+      "probeExitCode": 2,
+      "ready": false,
+      "availableModules": [
+        "uribus",
+        "urtlog"
+      ],
+      "missingModules": [
+        "apifit",
+        "apifit.engine",
+        "apifit.mapping",
+        "jsonschema"
+      ],
+      "moduleOrigins": {
+        "uribus": "repo-src",
+        "urtlog": "venv-or-system",
+        "apifit": "missing",
+        "apifit.engine": "missing",
+        "apifit.mapping": "missing",
+        "jsonschema": "missing"
+      },
+      "queryApiProfileReady": false,
+      "prepareQueryErrorType": "ModuleNotFoundError",
+      "prepareQueryErrorMentionsExtra": "apifit-profile",
+      "prepareQueryErrorMentionsRequirements": "tests/apifit/requirements.txt"
+    },
+    "defaultCiWithoutApifit": {
+      "passed": 209,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 8,
+      "subtestsPassed": 39,
+      "skipLocations": [
+        "tests/test_query_api.py:71 missing apifit.engine (1)",
+        "tests/test_query_api.py:90 missing apifit.mapping (7)"
+      ]
+    },
+    "versionMismatchExplanation": "In a linked worktree without src/uribus.egg-info, importlib.metadata falls back to the stale venv uribus-0.2.0.dist-info even though module_origins.uribus is repo-src and pyproject.toml declares 0.3.0. On the primary checkout containing src/uribus.egg-info (0.3.0), dist_version_matches_source is true."
+  },
+  "planfilePr675ReceiptReadback": {
+    "repository": "semcod/planfile",
+    "pullRequest": 675,
+    "ticket": "ticket-459",
+    "prHeadSha": "cfb6905d606ef7fc54570cb5dbb67dfab985bd24",
+    "mergeCommit": "53702e538d20cc97b93418e21446a72568e584a0",
+    "mergedAt": "2026-12-29T01:33:51Z",
+    "mergedBy": "app/ifuri-validator-agent",
+    "reviewSubmittedAt": "2026-12-29T01:33:28Z",
+    "receiptFile": "local-semcod-planfile-pr-675-ticket-459-20261229T013356Z.zLnvbm.json",
+    "status": "approved",
+    "llmVerdict": "APPROVE",
+    "llmModel": "zai/glm-5.4",
+    "llmChunkCount": 33,
+    "requiredChecksPassed": true,
+    "requiredChecks": {
+      "ci-loop": "PASS",
+      "notify": "PASS",
+      "freshness": "PASS",
+      "governance / remote lifecycle": "PASS",
+      "governance / enforce": "PASS",
+      "test (3.10)": "PASS",
+      "test (3.13)": "PASS"
+    },
+    "observationalChecks": [
+      {
+        "context": "onedev/local-verify",
+        "state": "FAIL",
+        "role": "observational",
+        "description": "PLANFILE_DEPENDENCY_PIN_MISMATCH",
+        "targetUrl": null,
+        "updatedAt": "2026-12-29T01:12:45Z",
+        "rootCauseClaimed": false
+      }
+    ],
+    "ciPolicyChanged": false
+  },
+  "crossRepoReadback": [
+    {
+      "repository": "uritime/uribus",
+      "head": "fd789c11eac8e50ad296f93835585af5424fd0e5",
+      "prs": [
+        "#60 (reconciler app/ifuri-validator-agent)",
+        "#61 (reconciler app/ifuri-validator-agent)"
+      ],
+      "status": "EXACT_HEAD_QUALIFIED_ZERO_SKIP"
+    },
+    {
+      "repository": "cotutorial/cotutorial",
+      "head": "4eb6fdb6bf364b70eedf5cc3fe669abf1cd1b06c",
+      "prs": [
+        "#355 (manual-owner-override)",
+        "#356 (autonomous-validator-proof)"
+      ],
+      "tests": "closure tests 24 passed, 28 subtests passed; 1273 tests collected",
+      "status": "LIVE_MODELS_B5_AND_COMPOSE_NOT_RUN"
+    },
+    {
+      "repository": "tellmesh/uri2flow",
+      "head": "cb246f22a260e0cb0fe72214198134c4c6116fa7",
+      "prs": [
+        "#1"
+      ],
+      "tests": "test_io_contract.py 2 passed; with sibling uri3/uri2pact/uri2ops on PYTHONPATH: 15 passed, 13 failed (missing examples/15_compact_uri_flow/weather.uri.flow.yaml; test_flow_defaults.py:56 resolve != query)",
+      "status": "HOLD_FOR_FIXTURE_AND_DEFAULT_SCHEME_AUDIT"
+    },
+    {
+      "repository": "semcod/apifit",
+      "head": "37b1423ca05be0434882712cbff143a121287a75",
+      "prs": [
+        "#43 (ticket-042, merged by app/ifuri-validator-agent at 2026-12-29T08:08:07Z)"
+      ],
+      "status": "REACTOR_R0_R4_REPORT_MERGED"
+    },
+    {
+      "repository": "prototypowanie/fabless",
+      "head": "f3c901a2c1977283bf0adb4104de77538265725e",
+      "prs": [
+        "#41 (ticket-044, Faza A price-confirmation ledger merged by app/ifuri-validator-agent at 2026-12-29T08:06:57Z)"
+      ],
+      "status": "TICKET_045_PARALLEL_UNTOUCHED_TICKET_016_HOLD"
+    },
+    {
+      "repository": "dockuri/willapx",
+      "status": "P02_FAKTURAPP2_PARALLEL_OWNER_TICKET_230_UNTOUCHED"
+    },
+    {
+      "repository": "uritime/urireactor",
+      "head": "0bcdb1a63b",
+      "prs": [
+        "#56 (manual-owner-override)"
+      ],
+      "status": "SOAK_24H_AND_EXECUTION_HOLD"
+    },
+    {
+      "repository": "anonflow-com/anonflow-handoff",
+      "head": "7ee5dbff",
+      "prs": [
+        "#14"
+      ],
+      "status": "REAL_DOT_PC_BRIDGE_HOLD"
+    }
+  ]
+}

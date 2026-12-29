@@ -141,3 +141,93 @@ def test_cli_probe_only_exits_2_when_missing_apifit(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert '"ready": false' in out
     assert '"executionAuthority": false' in out
+
+
+def test_read_pyproject_version(tmp_path: Path):
+    repo_root = Path(__file__).resolve().parents[1]
+    assert run_shared_profile.read_pyproject_version(repo_root) == "0.3.0"
+    assert run_shared_profile.read_pyproject_version(tmp_path) is None
+
+
+def test_classify_module_origin(tmp_path: Path):
+    repo_root = tmp_path / "repo"
+    src_mod = repo_root / "src" / "uribus" / "__init__.py"
+    extra_dir = tmp_path / "extra"
+    extra_mod = extra_dir / "apifit" / "__init__.py"
+    venv_mod = tmp_path / "venv" / "site-packages" / "urtlog" / "__init__.py"
+    for p in (src_mod, extra_mod, venv_mod):
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("", encoding="utf-8")
+
+    assert run_shared_profile.classify_module_origin(str(src_mod), repo_root, [str(extra_dir)]) == "repo-src"
+    assert run_shared_profile.classify_module_origin(str(extra_mod), repo_root, [str(extra_dir)]) == "extra-path"
+    assert run_shared_profile.classify_module_origin(str(venv_mod), repo_root, [str(extra_dir)]) == "venv-or-system"
+    assert run_shared_profile.classify_module_origin(None, repo_root, [str(extra_dir)]) == "missing"
+
+
+def test_cli_probe_only_reports_provenance_positive_and_negative(monkeypatch, capsys):
+    import json
+
+    repo_root = Path(__file__).resolve().parents[1]
+    monkeypatch.setattr(
+        run_shared_profile,
+        "_run_subprocess_probe",
+        lambda _env, _cwd: {
+            "schema": run_shared_profile.SCHEMA,
+            "ready": False,
+            "required_modules": list(run_shared_profile.REQUIRED_MODULES),
+            "available_modules": ["uribus", "urtlog"],
+            "missing_modules": ["apifit", "apifit.engine", "apifit.mapping", "jsonschema"],
+            "module_paths": {
+                "uribus": str(repo_root / "src" / "uribus" / "__init__.py"),
+                "urtlog": "/opt/venv/lib/python3.12/site-packages/urtlog/__init__.py",
+                "apifit": None,
+                "apifit.engine": None,
+                "apifit.mapping": None,
+                "jsonschema": None,
+            },
+            "versions": {"uribus": "0.2.0", "uritime-urtlog": "0.4.3", "apifit": None, "jsonschema": None},
+            "query_api_profile": {"ready": False, "missing": ["apifit.engine", "apifit.mapping", "jsonschema"]},
+            "execution_authority": False,
+            "acceptance_granted": False,
+        },
+    )
+    assert run_shared_profile.main(["--probe-only"]) == 2
+    neg = json.loads(capsys.readouterr().out)
+    assert neg["source_version"] == "0.3.0"
+    assert neg["dist_version_matches_source"] is False
+    assert neg["module_origins"]["uribus"] == "repo-src"
+    assert neg["module_origins"]["urtlog"] == "venv-or-system"
+    assert neg["module_origins"]["apifit"] == "missing"
+    assert neg["query_api_profile"]["ready"] is False
+
+    monkeypatch.setattr(
+        run_shared_profile,
+        "_run_subprocess_probe",
+        lambda _env, _cwd: {
+            "schema": run_shared_profile.SCHEMA,
+            "ready": True,
+            "required_modules": list(run_shared_profile.REQUIRED_MODULES),
+            "available_modules": list(run_shared_profile.REQUIRED_MODULES),
+            "missing_modules": [],
+            "module_paths": {
+                "uribus": str(repo_root / "src" / "uribus" / "__init__.py"),
+                "urtlog": "/opt/venv/lib/python3.12/site-packages/urtlog/__init__.py",
+                "apifit": "/opt/extra/apifit/__init__.py",
+                "apifit.engine": "/opt/extra/apifit/engine.py",
+                "apifit.mapping": "/opt/extra/apifit/mapping.py",
+                "jsonschema": "/opt/extra/jsonschema/__init__.py",
+            },
+            "versions": {"uribus": "0.3.0", "uritime-urtlog": "0.4.3", "apifit": "0.4.1", "jsonschema": "4.26.0"},
+            "query_api_profile": {"ready": True, "missing": []},
+            "execution_authority": False,
+            "acceptance_granted": False,
+        },
+    )
+    assert run_shared_profile.main(["--probe-only"]) == 0
+    pos = json.loads(capsys.readouterr().out)
+    assert pos["ready"] is True
+    assert pos["source_version"] == "0.3.0"
+    assert pos["dist_version_matches_source"] is True
+    assert pos["module_origins"]["uribus"] == "repo-src"
+    assert pos["query_api_profile"]["ready"] is True
