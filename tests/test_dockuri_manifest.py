@@ -3,13 +3,16 @@
 
 from __future__ import annotations
 
+import dataclasses
 import importlib
 import inspect
 import json
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT / "src"
@@ -36,6 +39,85 @@ def _load_strict(path: Path) -> dict:
         return result
 
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+
+
+def _matches_type(value: Any, expected: str) -> bool:
+    if expected == "null":
+        return value is None
+    if expected == "boolean":
+        return isinstance(value, bool)
+    if expected == "integer":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if expected == "number":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if expected == "string":
+        return isinstance(value, str)
+    if expected == "array":
+        return isinstance(value, list)
+    if expected == "object":
+        return isinstance(value, dict)
+    raise AssertionError(f"unsupported schema type: {expected!r}")
+
+
+def _validate_subset(instance: Any, schema: dict[str, Any], path: str = "$") -> None:
+    if "const" in schema:
+        expected = schema["const"]
+        if type(instance) is not type(expected) or instance != expected:
+            raise ValueError(f"{path}: expected const {expected!r}, got {instance!r}")
+    if "enum" in schema and not any(
+        type(instance) is type(opt) and instance == opt for opt in schema["enum"]
+    ):
+        raise ValueError(f"{path}: {instance!r} not in enum {schema['enum']!r}")
+    if "type" in schema:
+        types = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+        if not any(_matches_type(instance, t) for t in types):
+            raise ValueError(f"{path}: expected type {types!r}, got {type(instance).__name__}")
+    if isinstance(instance, str):
+        if "minLength" in schema and len(instance) < schema["minLength"]:
+            raise ValueError(f"{path}: length {len(instance)} < minLength {schema['minLength']}")
+        if "pattern" in schema and re.search(schema["pattern"], instance) is None:
+            raise ValueError(f"{path}: {instance!r} does not match pattern {schema['pattern']!r}")
+    if (
+        isinstance(instance, (int, float))
+        and not isinstance(instance, bool)
+        and "minimum" in schema
+        and instance < schema["minimum"]
+    ):
+        raise ValueError(f"{path}: {instance} < minimum {schema['minimum']}")
+    if isinstance(instance, list) and "items" in schema:
+        item_schema = schema["items"]
+        for idx, item in enumerate(instance):
+            _validate_subset(item, item_schema, f"{path}[{idx}]")
+    if isinstance(instance, dict):
+        for req in schema.get("required", []):
+            if req not in instance:
+                raise ValueError(f"{path}: missing required key {req!r}")
+        props = schema.get("properties", {})
+        if schema.get("additionalProperties") is False:
+            extra = set(instance) - set(props)
+            if extra:
+                raise ValueError(f"{path}: unexpected additional properties {sorted(extra)!r}")
+        for key, sub_schema in props.items():
+            if key in instance:
+                _validate_subset(instance[key], sub_schema, f"{path}.{key}")
+
+
+def _validate_schema(instance: Any, schema: dict[str, Any]) -> None:
+    try:
+        from jsonschema import Draft202012Validator
+    except ModuleNotFoundError:
+        _validate_subset(instance, schema)
+        return
+    Draft202012Validator.check_schema(schema)
+    Draft202012Validator(schema).validate(instance)
+
+
+def _validation_error_types() -> tuple[type[Exception], ...]:
+    try:
+        from jsonschema import ValidationError
+    except ModuleNotFoundError:
+        return (ValueError,)
+    return (ValueError, ValidationError)
 
 
 class UribusDockuriManifestTests(unittest.TestCase):
@@ -102,6 +184,144 @@ class UribusDockuriManifestTests(unittest.TestCase):
         fn = resolved["validate_reference"]
         assert callable(fn)
         self.assertEqual(fn(plan), plan)
+
+    def test_all_five_output_schemas_are_closed_and_validate_live_outputs(self) -> None:
+        if str(SRC_DIR) not in sys.path:
+            sys.path.insert(0, str(SRC_DIR))
+        manifest = _load_strict(MANIFEST_PATH)
+        by_id = {op["id"]: op for op in manifest["operations"]}
+        self.assertEqual(
+            set(by_id),
+            {
+                "prepare_query",
+                "query_request",
+                "validate_reference",
+                "check_registry_contract",
+                "normalize_enterprise_event",
+            },
+        )
+        for op_id, op in by_id.items():
+            out_schema = op["outputSchema"]
+            self.assertEqual(out_schema["type"], "object", op_id)
+            self.assertIs(out_schema["additionalProperties"], False, op_id)
+            self.assertTrue(out_schema.get("required"), op_id)
+            self.assertTrue(out_schema.get("properties"), op_id)
+
+        err_types = _validation_error_types()
+
+        from uribus.enterprise_events import normalize_enterprise_event
+        from uribus.query import query_paths
+        from uribus.query_api import apifit_profile_status, prepare_query, query_request
+        from uribus.reference_contract import SCHEMA as REF_SCHEMA
+        from uribus.reference_contract import validate_reference
+        from uribus.registry_contract import check_registry_contract
+
+        # 1. validate_reference (full + minimal optional fields)
+        ref_schema = by_id["validate_reference"]["outputSchema"]
+        full_ref = {
+            "schema": REF_SCHEMA,
+            "kind": "PLAN",
+            "ref_id": "ref-plan-001",
+            "scope": "tenant:acme/proj:demo",
+            "owner_actor": "agent:owner",
+            "revision": "a" * 40,
+            "digest": "sha256:" + "b" * 64,
+            "idempotency_key": "idem-plan-001",
+            "vault_tier": "restricted",
+            "retention_class": "plan_ephemeral",
+            "arguments": {"mode": "dry_run"},
+        }
+        full_out = validate_reference(full_ref)
+        _validate_schema(full_out, ref_schema)
+        min_ref = {k: v for k, v in full_ref.items() if k not in ("vault_tier", "arguments")}
+        _validate_schema(validate_reference(min_ref), ref_schema)
+        with self.assertRaises(err_types):
+            _validate_schema({**full_out, "extra": True}, ref_schema)
+        with self.assertRaises(err_types):
+            _validate_schema({**full_out, "vault_tier": "public"}, ref_schema)
+
+        # 2. check_registry_contract
+        reg_schema = by_id["check_registry_contract"]["outputSchema"]
+        reg_out = check_registry_contract(
+            [
+                {
+                    "uri": "proc://uritime-uribus/sample/v1",
+                    "runtime": "dockuri",
+                    "language": "python",
+                    "target": "uribus.sample:run",
+                    "effects": ["pure"],
+                }
+            ]
+        )
+        _validate_schema(reg_out, reg_schema)
+        with self.assertRaises(err_types):
+            _validate_schema({**reg_out, "extra": True}, reg_schema)
+
+        # 3. normalize_enterprise_event
+        ev_schema = by_id["normalize_enterprise_event"]["outputSchema"]
+        ev_out = normalize_enterprise_event(
+            {
+                "channel": "http",
+                "event_id": "ev-001",
+                "source": "adapter-a",
+                "uri": "proc://uritime-uribus/event/v1",
+                "urn": "urn:uritime:uribus:ev-001",
+                "urt": "urt:v1:2026-12-29T00:00:00Z",
+                "scope": "tenant:acme/proj:demo",
+            }
+        )
+        _validate_schema(ev_out, ev_schema)
+        with self.assertRaises(err_types):
+            _validate_schema({**ev_out, "secrets_checked": False}, ev_schema)
+        with self.assertRaises(err_types):
+            _validate_schema({**ev_out, "extra": True}, ev_schema)
+
+        # 4. query_request (live query_paths + live query_request when apifit ready)
+        qr_schema = by_id["query_request"]["outputSchema"]
+        with tempfile.TemporaryDirectory() as tmpdir:
+            fp = Path(tmpdir) / "sample.jsonl"
+            fp.write_text("", encoding="utf-8")
+            qr_out = json.loads(json.dumps(dataclasses.asdict(query_paths([fp], "select * limit 5"))))
+            _validate_schema(qr_out, qr_schema)
+            with self.assertRaises(err_types):
+                _validate_schema({**qr_out, "extra": True}, qr_schema)
+            with self.assertRaises(err_types):
+                _validate_schema({**qr_out, "engine": "mysql"}, qr_schema)
+
+            apifit_ready = apifit_profile_status()["ready"]
+            if apifit_ready:
+                live_qr = json.loads(json.dumps(dataclasses.asdict(query_request([fp], {"limit": 5}))))
+                _validate_schema(live_qr, qr_schema)
+
+        # 5. prepare_query (live when apifit ready + canonical sample unconditionally)
+        pq_schema = by_id["prepare_query"]["outputSchema"]
+        sample_pq = {
+            "schema": "apifit/fit/v1",
+            "contractsSha256": "0" * 64,
+            "mode": "adapt",
+            "source": "uribus_query",
+            "target": "uribus_query",
+            "via": "mcp",
+            "executed": False,
+            "request": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {
+                    "name": "uribus_query",
+                    "arguments": {"run_id": "run-1", "limit": 5},
+                },
+            },
+            "fields": [{"from": "request/runId", "to": "run_id"}],
+            "responseStatus": "unchecked",
+        }
+        _validate_schema(sample_pq, pq_schema)
+        with self.assertRaises(err_types):
+            _validate_schema({**sample_pq, "executed": True}, pq_schema)
+        with self.assertRaises(err_types):
+            _validate_schema({**sample_pq, "extra": True}, pq_schema)
+        if apifit_ready:
+            _validate_schema(prepare_query({"runId": "run-1", "limit": 5}), pq_schema)
 
 
 if __name__ == "__main__":

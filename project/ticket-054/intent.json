@@ -1,0 +1,90 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-054",
+  "summary": "Close all five DockURI v1 outputSchema contracts and add live Draft 2020-12 tests",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-054/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json",
+    "tests/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "a048008f0a7fd35faf7a11c35ed59c14cdd3264b",
+    "targetBranch": "main",
+    "outcome": "Close all 5 outputSchema contracts in operations/dockuri.json with additionalProperties=false, exact required fields, SHA-256/URI patterns, and non-authority const bounds, and verify live outputs with Draft 2020-12 conformance tests.",
+    "nonGoals": [
+      "Modifying existing src/uribus/* runtime modules.",
+      "Granting execution, auto-import, approval, or publication authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Tighten all 5 outputSchema definitions in operations/dockuri.json to closed Draft 2020-12 objects without changing runtime code or execution authority, and add live schema conformance and negative rejection tests in tests/test_dockuri_manifest.py.",
+      "components": [
+        {
+          "name": "dockuri-manifest",
+          "paths": [
+            "operations/dockuri.json",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Close all 5 outputSchema objects in operations/dockuri.json (additionalProperties: false)."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "ruff check tests/test_dockuri_manifest.py"
+        ],
+        "evidence": "Zero ruff errors."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 .venv/bin/pytest -q tests/test_dockuri_manifest.py tests/test_query_api.py tests/test_reference_contract.py tests/test_registry_contract.py tests/test_enterprise_events.py"
+        ],
+        "evidence": "Targeted test suites pass including closed outputSchema validation."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "GOV-PASS with 0 errors and 0 warnings."
+      }
+    ]
+  }
+}

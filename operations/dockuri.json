@@ -22,7 +22,50 @@
         }
       },
       "outputSchema": {
-        "type": "object"
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "contractsSha256",
+          "mode",
+          "source",
+          "target",
+          "via",
+          "executed",
+          "request",
+          "fields",
+          "responseStatus"
+        ],
+        "properties": {
+          "schema": {"const": "apifit/fit/v1"},
+          "contractsSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "mode": {"type": "string", "minLength": 1},
+          "source": {"const": "uribus_query"},
+          "target": {"const": "uribus_query"},
+          "via": {"const": "mcp"},
+          "executed": {"const": false},
+          "request": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["jsonrpc", "id", "method", "params"],
+            "properties": {
+              "jsonrpc": {"const": "2.0"},
+              "id": {"type": "integer"},
+              "method": {"const": "tools/call"},
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "arguments"],
+                "properties": {
+                  "name": {"const": "uribus_query"},
+                  "arguments": {"type": "object"}
+                }
+              }
+            }
+          },
+          "fields": {"type": "array", "items": {"type": "object"}},
+          "responseStatus": {"type": "string", "minLength": 1}
+        }
       }
     },
     {
@@ -43,7 +86,28 @@
         }
       },
       "outputSchema": {
-        "type": "object"
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rows", "plan", "engine", "record_count"],
+        "properties": {
+          "rows": {"type": "array", "items": {"type": "object"}},
+          "plan": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["raw", "select", "source", "where", "group_by", "order_by", "limit"],
+            "properties": {
+              "raw": {"type": "string"},
+              "select": {"type": "array", "items": {"type": "object"}},
+              "source": {"type": ["string", "null"]},
+              "where": {"type": ["array", "null"]},
+              "group_by": {"type": "array", "items": {"type": "string"}},
+              "order_by": {"type": "array", "items": {"type": "array"}},
+              "limit": {"type": ["integer", "null"], "minimum": 0}
+            }
+          },
+          "engine": {"type": "string", "enum": ["sqlite", "duckdb", "clickhouse"]},
+          "record_count": {"type": "integer", "minimum": 0}
+        }
       }
     },
     {
@@ -63,7 +127,32 @@
         }
       },
       "outputSchema": {
-        "type": "object"
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "kind",
+          "ref_id",
+          "scope",
+          "owner_actor",
+          "revision",
+          "digest",
+          "idempotency_key",
+          "retention_class"
+        ],
+        "properties": {
+          "schema": {"const": "uritime.uribus.reference-contract/v1"},
+          "kind": {"type": "string", "enum": ["PLAN", "LOG"]},
+          "ref_id": {"type": "string", "minLength": 1},
+          "scope": {"type": "string", "minLength": 1},
+          "owner_actor": {"type": "string", "minLength": 1},
+          "revision": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|sha256:[0-9a-f]{64})$"},
+          "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "idempotency_key": {"type": "string", "minLength": 1},
+          "vault_tier": {"const": "restricted"},
+          "retention_class": {"type": "string", "enum": ["plan_ephemeral", "audit_immutable", "restricted_vault"]},
+          "arguments": {"type": "object"}
+        }
       }
     },
     {
@@ -83,7 +172,16 @@
         }
       },
       "outputSchema": {
-        "type": "object"
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["schema", "ok", "entry_count", "uris", "errors"],
+        "properties": {
+          "schema": {"const": "uritime.uribus.registry-contract/v1"},
+          "ok": {"type": "boolean"},
+          "entry_count": {"type": "integer", "minimum": 0},
+          "uris": {"type": "array", "items": {"type": "string", "minLength": 1}},
+          "errors": {"type": "array", "items": {"type": "string"}}
+        }
       }
     },
     {
@@ -103,7 +201,41 @@
         }
       },
       "outputSchema": {
-        "type": "object"
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "event_id",
+          "channel",
+          "source",
+          "uri",
+          "urn",
+          "urt",
+          "scope",
+          "corrects",
+          "metadata",
+          "secrets_checked",
+          "idempotency_key",
+          "digest"
+        ],
+        "properties": {
+          "schema": {"const": "uritime.uribus.enterprise-event/v2"},
+          "event_id": {"type": "string", "minLength": 1},
+          "channel": {
+            "type": "string",
+            "enum": ["ble_usb", "device", "erp_crm", "file", "http", "mqtt", "stt_ocr"]
+          },
+          "source": {"type": "string", "minLength": 1},
+          "uri": {"type": "string", "pattern": "^[a-z][a-z0-9+.-]*://.+$"},
+          "urn": {"type": "string", "pattern": "^urn:.+$"},
+          "urt": {"type": "string", "pattern": "^urt:v1:.+$"},
+          "scope": {"type": "string", "minLength": 1},
+          "corrects": {"type": ["string", "null"]},
+          "metadata": {"type": "object"},
+          "secrets_checked": {"const": true},
+          "idempotency_key": {"type": "string", "pattern": "^enterprise-[0-9a-f]{64}$"},
+          "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
       }
     }
   ]
