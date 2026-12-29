@@ -1,0 +1,110 @@
+{
+  "schema": "wellmanifest.dockuri/manifest/v1",
+  "app": "uritime-uribus",
+  "repository": "https://github.com/uritime/uribus",
+  "authority": "catalog_only_no_execution_grant",
+  "grants_execution_authority": false,
+  "operations": [
+    {
+      "id": "prepare_query",
+      "name": "prepare_query",
+      "uri": "proc://uritime-uribus/prepare-query/v1",
+      "desc": "Normalize and validate URI Bus query arguments without reading files or granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "src/uribus/query_api.py:prepare_query",
+      "tags": ["uribus", "ub-01", "query"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["arguments"],
+        "properties": {
+          "arguments": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "query_request",
+      "name": "query_request",
+      "uri": "proc://uritime-uribus/query-request/v1",
+      "desc": "Execute a bounded read-only URI Bus record query over explicitly specified JSONL paths.",
+      "effects": ["read"],
+      "runtimeRef": "src/uribus/query_api.py:query_request",
+      "tags": ["uribus", "ub-01", "readback"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["paths", "arguments"],
+        "properties": {
+          "paths": {"type": "array", "items": {"type": "string"}},
+          "arguments": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "validate_reference",
+      "name": "validate_reference",
+      "uri": "proc://uritime-uribus/validate-reference/v1",
+      "desc": "Validate a URI Bus cross-system reference object fail-closed without mutating state.",
+      "effects": ["pure"],
+      "runtimeRef": "src/uribus/reference_contract.py:validate_reference",
+      "tags": ["uribus", "ub-02", "reference"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref"],
+        "properties": {
+          "ref": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "check_registry_contract",
+      "name": "check_registry_contract",
+      "uri": "proc://uritime-uribus/check-registry-contract/v1",
+      "desc": "Check URI Bus registry capability entries against the contract read-only.",
+      "effects": ["pure"],
+      "runtimeRef": "src/uribus/registry_contract.py:check_registry_contract",
+      "tags": ["uribus", "ub-02", "registry"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["entries"],
+        "properties": {
+          "entries": {"type": "array", "items": {"type": "object"}}
+        }
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "normalize_enterprise_event",
+      "name": "normalize_enterprise_event",
+      "uri": "proc://uritime-uribus/normalize-enterprise-event/v1",
+      "desc": "Normalize a raw enterprise/I/O event payload without mutating stores or granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "src/uribus/enterprise_events.py:normalize_enterprise_event",
+      "tags": ["uribus", "ub-03", "events"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["raw"],
+        "properties": {
+          "raw": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    }
+  ]
+}
