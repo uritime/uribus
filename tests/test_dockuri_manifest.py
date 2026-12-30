@@ -133,7 +133,7 @@ class UribusDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 5)
+        self.assertEqual(len(ops), 6)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -198,6 +198,7 @@ class UribusDockuriManifestTests(unittest.TestCase):
                 "validate_reference",
                 "check_registry_contract",
                 "normalize_enterprise_event",
+                "build_evidence_metadata_view",
             },
         )
         for op_id, op in by_id.items():
@@ -322,6 +323,34 @@ class UribusDockuriManifestTests(unittest.TestCase):
             _validate_schema({**sample_pq, "extra": True}, pq_schema)
         if apifit_ready:
             _validate_schema(prepare_query({"runId": "run-1", "limit": 5}), pq_schema)
+
+        # 6. build_evidence_metadata_view
+        from uribus.evidence_view import build_evidence_metadata_view
+
+        ev_view_schema = by_id["build_evidence_metadata_view"]["outputSchema"]
+        ev_view_out = build_evidence_metadata_view(
+            [
+                {
+                    "source_identity": "uritime/uribus",
+                    "schema_version": "uritime.uribus.evidence-metadata/v1",
+                    "uri_namespace": "proc://uritime-uribus/query-request/v1",
+                    "observed_revision": "a" * 40,
+                    "scope": "tenant:acme/proj:demo",
+                    "qualification_state": "source_tested",
+                    "observed_at": "2026-12-30T08:30:00Z",
+                    "evidence_digest": "sha256:" + "c" * 64,
+                }
+            ],
+            allowed_scopes=["tenant:acme/proj:demo"],
+            as_of="2026-12-30T09:00:00Z",
+            max_age_hours=2.0,
+        )
+        _validate_schema(ev_view_out, ev_view_schema)
+        self.assertEqual(ev_view_out["status"], "READY")
+        with self.assertRaises(err_types):
+            _validate_schema({**ev_view_out, "execution_allowed": True}, ev_view_schema)
+        with self.assertRaises(err_types):
+            _validate_schema({**ev_view_out, "extra": True}, ev_view_schema)
 
 
 if __name__ == "__main__":

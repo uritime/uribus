@@ -1,0 +1,88 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-056",
+  "summary": "Add read-only evidence metadata interoperability view and closed DockURI entry",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-056/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/evidence_view.py",
+    "tests/test_evidence_view.py",
+    "operations/dockuri.json",
+    "tests/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "35fe659e6378923320dc15d87d10a7dbd1a9ef10",
+    "targetBranch": "main",
+    "outcome": "Implement pure stdlib build_evidence_metadata_view (uritime.uribus.evidence-metadata-view/v1) in src/uribus/evidence_view.py per Atlas r6.79 EVIDENCE-INTEROPERABILITY.json, register it as the 6th closed Draft 2020-12 operation in operations/dockuri.json, and cover it with tests/test_evidence_view.py and tests/test_dockuri_manifest.py.",
+    "nonGoals": [
+      "Modifying existing src/uribus/{query_api,reference_contract,registry_contract,enterprise_events}.py modules.",
+      "Adding runtime dependencies, performing I/O, or granting execution/import/acceptance authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Keep all metadata normalization, scope isolation, freshness, ambiguity detection, and hygiene rejection inside pure src/uribus/evidence_view.py reusing reference_contract regex helpers, and expose it as a closed pure DockURI v1 operation.",
+      "components": [
+        {
+          "name": "uribus-evidence-view",
+          "paths": [
+            "src/uribus/evidence_view.py",
+            "tests/test_evidence_view.py",
+            "operations/dockuri.json",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add build_evidence_metadata_view() in src/uribus/evidence_view.py and register proc://uritime-uribus/build-evidence-metadata-view/v1 in operations/dockuri.json."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 .venv/bin/pytest -q tests/test_evidence_view.py tests/test_dockuri_manifest.py"
+        ],
+        "evidence": "All positive, tenant-isolation, HOLD, fail-closed FAIL, hygiene, and Draft 2020-12 closed outputSchema tests pass."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "ruff check src/uribus/evidence_view.py tests/test_evidence_view.py tests/test_dockuri_manifest.py",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "ruff clean, GOV-PASS, wellman check 0 errors, CoTutorial repo-registry 6/6 closed."
+      }
+    ]
+  }
+}
