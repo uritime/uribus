@@ -459,6 +459,141 @@
           "view_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
         }
       }
+    },
+    {
+      "id": "correlate_task_attribution",
+      "name": "correlate_task_attribution",
+      "uri": "proc://uritime-uribus/correlate-task-attribution/v1",
+      "desc": "Correlate URI Bus records to canonical tickets strictly via authoritative producer/receipt identity keys without heuristic inference, distinguishing invalid, unbound, ambiguous, and attributed records without granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "src/uribus/task_attribution.py:correlate_task_attribution",
+      "tags": ["uribus", "g12", "task-attribution", "receipt-correlation", "r683"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["records"],
+        "properties": {
+          "records": {"type": "array", "items": {"type": "object"}},
+          "receipts": {"type": ["array", "null"], "items": {"type": "object"}},
+          "allowed_scopes": {"type": ["array", "null"], "items": {"type": "string"}}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "authority",
+          "grants_execution_authority",
+          "execution_allowed",
+          "auto_import",
+          "acceptance_granted",
+          "production_gate",
+          "heuristic_inference_used",
+          "valid",
+          "status",
+          "record_count",
+          "excluded_scope_count",
+          "receipt_count",
+          "invalid_receipt_count",
+          "attributed_count",
+          "attribution_ratio",
+          "counts_by_status",
+          "first_unattributed_record_id",
+          "findings",
+          "entries",
+          "view_digest"
+        ],
+        "properties": {
+          "schema": {"const": "uritime.uribus.task-attribution/v1"},
+          "authority": {"const": "observation_only_no_execution_grant"},
+          "grants_execution_authority": {"const": false},
+          "execution_allowed": {"const": false},
+          "auto_import": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"},
+          "heuristic_inference_used": {"const": false},
+          "valid": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["READY", "HOLD", "FAIL"]},
+          "record_count": {"type": "integer", "minimum": 0},
+          "excluded_scope_count": {"type": "integer", "minimum": 0},
+          "receipt_count": {"type": "integer", "minimum": 0},
+          "invalid_receipt_count": {"type": "integer", "minimum": 0},
+          "attributed_count": {"type": "integer", "minimum": 0},
+          "attribution_ratio": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+          "counts_by_status": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "attributed_direct",
+              "attributed_by_receipt",
+              "unbound",
+              "ambiguous",
+              "invalid"
+            ],
+            "properties": {
+              "attributed_direct": {"type": "integer", "minimum": 0},
+              "attributed_by_receipt": {"type": "integer", "minimum": 0},
+              "unbound": {"type": "integer", "minimum": 0},
+              "ambiguous": {"type": "integer", "minimum": 0},
+              "invalid": {"type": "integer", "minimum": 0}
+            }
+          },
+          "first_unattributed_record_id": {"type": ["string", "null"]},
+          "findings": {"type": "array", "items": {"type": "string"}},
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "record_id",
+                "event_id",
+                "command_id",
+                "parent_id",
+                "causation_id",
+                "scope",
+                "attribution_status",
+                "attribution_source",
+                "ticket_id",
+                "matched_join_keys",
+                "matched_receipt_count"
+              ],
+              "properties": {
+                "record_id": {"type": "string", "minLength": 1},
+                "event_id": {"type": ["string", "null"]},
+                "command_id": {"type": ["string", "null"]},
+                "parent_id": {"type": ["string", "null"]},
+                "causation_id": {"type": ["string", "null"]},
+                "scope": {"type": ["string", "null"]},
+                "attribution_status": {
+                  "type": "string",
+                  "enum": [
+                    "ATTRIBUTED_DIRECT",
+                    "ATTRIBUTED_BY_RECEIPT",
+                    "UNBOUND",
+                    "AMBIGUOUS"
+                  ]
+                },
+                "attribution_source": {
+                  "type": "string",
+                  "enum": [
+                    "direct",
+                    "receipt",
+                    "direct_and_receipt",
+                    "conflict",
+                    "none"
+                  ]
+                },
+                "ticket_id": {"type": ["string", "null"]},
+                "matched_join_keys": {"type": "array", "items": {"type": "string"}},
+                "matched_receipt_count": {"type": "integer", "minimum": 0}
+              }
+            }
+          },
+          "view_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+        }
+      }
     }
   ]
 }

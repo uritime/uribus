@@ -133,7 +133,7 @@ class UribusDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 6)
+        self.assertEqual(len(ops), 7)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -199,6 +199,7 @@ class UribusDockuriManifestTests(unittest.TestCase):
                 "check_registry_contract",
                 "normalize_enterprise_event",
                 "build_evidence_metadata_view",
+                "correlate_task_attribution",
             },
         )
         for op_id, op in by_id.items():
@@ -363,6 +364,45 @@ class UribusDockuriManifestTests(unittest.TestCase):
         with self.assertRaises(err_types):
             _validate_schema({**ev_view_out, "extra": True}, ev_view_schema)
 
+        # 7. correlate_task_attribution (READY and 5-event unbound HOLD)
+        from uribus.task_attribution import correlate_task_attribution
+
+        ta_schema = by_id["correlate_task_attribution"]["outputSchema"]
+        ta_ready = correlate_task_attribution(
+            [
+                {
+                    "event_id": "evt-001",
+                    "scope": "tenant:acme/proj:demo",
+                    "proposal_id": "prop-001",
+                }
+            ],
+            [
+                {
+                    "ticket_id": "ticket-059",
+                    "scope": "tenant:acme/proj:demo",
+                    "proposal_id": "prop-001",
+                }
+            ],
+            allowed_scopes=["tenant:acme/proj:demo"],
+        )
+        _validate_schema(ta_ready, ta_schema)
+        self.assertEqual(ta_ready["status"], "READY")
+
+        ta_hold = correlate_task_attribution(
+            [{"event_id": f"evt-r-{i}", "scope": "tenant:acme/proj:demo"} for i in range(1, 6)],
+            [],
+            allowed_scopes=["tenant:acme/proj:demo"],
+        )
+        _validate_schema(ta_hold, ta_schema)
+        self.assertEqual(ta_hold["status"], "HOLD")
+        self.assertIs(ta_hold["valid"], True)
+        self.assertEqual(ta_hold["counts_by_status"]["unbound"], 5)
+
+        with self.assertRaises(err_types):
+            _validate_schema({**ta_ready, "heuristic_inference_used": True}, ta_schema)
+        with self.assertRaises(err_types):
+            _validate_schema({**ta_ready, "extra": True}, ta_schema)
+
     def test_all_output_schemas_are_recursively_closed(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)
         issues: list[str] = []
@@ -398,6 +438,24 @@ class UribusDockuriManifestTests(unittest.TestCase):
             _scan(op["outputSchema"], f"{op['id']}.outputSchema")
 
         self.assertEqual(issues, [])
+
+    def test_manifest_contains_no_json_schema_refs(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        forbidden_keys = {"$ref", "$recursiveRef", "$dynamicRef"}
+        hits: list[str] = []
+
+        def _walk(node: Any, path: str) -> None:
+            if isinstance(node, dict):
+                for key, value in node.items():
+                    if key in forbidden_keys:
+                        hits.append(f"{path}.{key}")
+                    _walk(value, f"{path}.{key}")
+            elif isinstance(node, list):
+                for idx, item in enumerate(node):
+                    _walk(item, f"{path}[{idx}]")
+
+        _walk(manifest, "$")
+        self.assertEqual(hits, [])
 
 
 if __name__ == "__main__":
