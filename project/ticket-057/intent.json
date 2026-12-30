@@ -1,0 +1,26 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-057",
+  "summary": "Atlas r6.81 URI-Bus provenance, Gate Register, Engineering Opportunity, PyPI live check, and 105-repo 618-op DockURI readback",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-057/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/README.md",
+    "docs/analysis/atlas-r681-uribus-provenance-gate-register-pypi-and-105repo-fleet-readback.md",
+    "docs/analysis/atlas-r681-uribus-provenance-gate-register-pypi-and-105repo-fleet-readback.report.json"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null
+}
