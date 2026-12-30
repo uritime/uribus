@@ -1,0 +1,26 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-055",
+  "summary": "Atlas r6.79 URI-Bus 112 native audit, 104-repo 614-op DockURI parity, and autonomy#62 dual-consumer closure readback",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-055/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/README.md",
+    "docs/analysis/atlas-r679-uribus112-104repo-dockuri-and-autonomy62-closure-readback.md",
+    "docs/analysis/atlas-r679-uribus112-104repo-dockuri-and-autonomy62-closure-readback.report.json"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null
+}
