@@ -237,6 +237,133 @@
           "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
         }
       }
+    },
+    {
+      "id": "build_evidence_metadata_view",
+      "name": "build_evidence_metadata_view",
+      "uri": "proc://uritime-uribus/build-evidence-metadata-view/v1",
+      "desc": "Normalize metadata-only evidence records into a deterministic read-only interoperability view with scope isolation, freshness bounds, ambiguity detection, and hygiene rejection without granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "src/uribus/evidence_view.py:build_evidence_metadata_view",
+      "tags": ["uribus", "evidence-view", "interoperability", "r679"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["records"],
+        "properties": {
+          "records": {"type": "array", "items": {"type": "object"}},
+          "allowed_scopes": {"type": ["array", "null"], "items": {"type": "string"}},
+          "as_of": {"type": ["string", "null"]},
+          "max_age_hours": {"type": ["number", "null"], "exclusiveMinimum": 0}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "authority",
+          "grants_execution_authority",
+          "execution_allowed",
+          "auto_import",
+          "acceptance_granted",
+          "production_gate",
+          "valid",
+          "status",
+          "entry_count",
+          "excluded_scope_count",
+          "counts_by_state",
+          "counts_by_freshness",
+          "ambiguous_mappings",
+          "missing_capabilities",
+          "findings",
+          "entries",
+          "view_digest"
+        ],
+        "properties": {
+          "schema": {"const": "uritime.uribus.evidence-metadata-view/v1"},
+          "authority": {"const": "observation_only_no_execution_grant"},
+          "grants_execution_authority": {"const": false},
+          "execution_allowed": {"const": false},
+          "auto_import": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"},
+          "valid": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["READY", "HOLD", "FAIL"]},
+          "entry_count": {"type": "integer", "minimum": 0},
+          "excluded_scope_count": {"type": "integer", "minimum": 0},
+          "counts_by_state": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "declared",
+              "source_tested",
+              "native_tested",
+              "unknown_or_not_run",
+              "independent_acceptance"
+            ],
+            "properties": {
+              "declared": {"type": "integer", "minimum": 0},
+              "source_tested": {"type": "integer", "minimum": 0},
+              "native_tested": {"type": "integer", "minimum": 0},
+              "unknown_or_not_run": {"type": "integer", "minimum": 0},
+              "independent_acceptance": {"type": "integer", "minimum": 0}
+            }
+          },
+          "counts_by_freshness": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["fresh", "stale", "unknown"],
+            "properties": {
+              "fresh": {"type": "integer", "minimum": 0},
+              "stale": {"type": "integer", "minimum": 0},
+              "unknown": {"type": "integer", "minimum": 0}
+            }
+          },
+          "ambiguous_mappings": {"type": "array", "items": {"type": "string"}},
+          "missing_capabilities": {"type": "array", "items": {"type": "string"}},
+          "findings": {"type": "array", "items": {"type": "string"}},
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "source_identity",
+                "schema_version",
+                "uri_namespace",
+                "observed_revision",
+                "scope",
+                "qualification_state",
+                "freshness",
+                "missing_capabilities",
+                "evidence_digest"
+              ],
+              "properties": {
+                "source_identity": {"type": "string", "minLength": 1},
+                "schema_version": {"type": "string", "minLength": 1},
+                "uri_namespace": {"type": "string", "minLength": 1},
+                "observed_revision": {"type": ["string", "null"]},
+                "scope": {"type": "string", "minLength": 1},
+                "qualification_state": {
+                  "type": "string",
+                  "enum": [
+                    "declared",
+                    "source_tested",
+                    "native_tested",
+                    "unknown_or_not_run",
+                    "independent_acceptance"
+                  ]
+                },
+                "freshness": {"type": "string", "enum": ["fresh", "stale", "unknown"]},
+                "missing_capabilities": {"type": "array", "items": {"type": "string"}},
+                "evidence_digest": {"type": ["string", "null"]}
+              }
+            }
+          },
+          "view_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+        }
+      }
     }
   ]
 }
