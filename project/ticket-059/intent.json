@@ -1,0 +1,90 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-059",
+  "summary": "Add read-only G12 task attribution and receipt correlation verifier",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-059/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json",
+    "src/uribus/task_attribution.py",
+    "tests/test_dockuri_manifest.py",
+    "tests/test_task_attribution.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "7e93c93ede1206a9125287a15b9f03c9779e3c6a",
+    "targetBranch": "main",
+    "outcome": "Implement pure stdlib correlate_task_attribution (uritime.uribus.task-attribution/v1) in src/uribus/task_attribution.py per Atlas r6.83 G12-ATTRIBUTION-SOURCE-REVIEW.md, register it as the 7th recursively closed Draft 2020-12 operation in operations/dockuri.json without $ref, and cover it with tests/test_task_attribution.py and tests/test_dockuri_manifest.py.",
+    "nonGoals": [
+      "Modifying src/uribus/__init__.py or existing runtime modules.",
+      "Inferring ticket IDs from run IDs, PR numbers, short IDs, branches, or summaries.",
+      "Adding runtime dependencies, performing I/O, or granting execution/import/acceptance authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Keep all G12 authoritative task-attribution correlation, anti-inference checks, scope isolation, hygiene rejection, and invalid-vs-unbound distinction inside pure src/uribus/task_attribution.py reusing reference_contract regex helpers, and expose it as a closed pure DockURI v1 operation.",
+      "components": [
+        {
+          "name": "uribus-task-attribution",
+          "paths": [
+            "src/uribus/task_attribution.py",
+            "tests/test_task_attribution.py",
+            "operations/dockuri.json",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add correlate_task_attribution() in src/uribus/task_attribution.py and register proc://uritime-uribus/correlate-task-attribution/v1 in operations/dockuri.json."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 .venv/bin/pytest -q"
+        ],
+        "evidence": "All G12 direct, receipt-correlated, 5-event unbound HOLD, anti-inference, invalid-vs-unbound, conflict, tenant-isolation, hygiene, and Draft 2020-12 closed outputSchema tests pass."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "ruff check src/uribus/task_attribution.py tests/test_task_attribution.py tests/test_dockuri_manifest.py",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh",
+          "PYTHONDONTWRITEBYTECODE=1 wellman check"
+        ],
+        "evidence": "ruff clean, GOV-PASS, wellman check 0 errors, CoTutorial repo-registry 7/7 closed zero-$ref operations."
+      }
+    ]
+  }
+}
