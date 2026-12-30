@@ -145,7 +145,9 @@ def test_cli_probe_only_exits_2_when_missing_apifit(monkeypatch, capsys):
 
 def test_read_pyproject_version(tmp_path: Path):
     repo_root = Path(__file__).resolve().parents[1]
-    assert run_shared_profile.read_pyproject_version(repo_root) == "0.3.0"
+    expected_version = (repo_root / "VERSION").read_text(encoding="utf-8").strip()
+    assert expected_version == "0.3.1"
+    assert run_shared_profile.read_pyproject_version(repo_root) == expected_version
     assert run_shared_profile.read_pyproject_version(tmp_path) is None
 
 
@@ -169,6 +171,8 @@ def test_cli_probe_only_reports_provenance_positive_and_negative(monkeypatch, ca
     import json
 
     repo_root = Path(__file__).resolve().parents[1]
+    expected_version = (repo_root / "VERSION").read_text(encoding="utf-8").strip()
+    assert expected_version == "0.3.1"
     monkeypatch.setattr(
         run_shared_profile,
         "_run_subprocess_probe",
@@ -194,7 +198,7 @@ def test_cli_probe_only_reports_provenance_positive_and_negative(monkeypatch, ca
     )
     assert run_shared_profile.main(["--probe-only"]) == 2
     neg = json.loads(capsys.readouterr().out)
-    assert neg["source_version"] == "0.3.0"
+    assert neg["source_version"] == expected_version
     assert neg["dist_version_matches_source"] is False
     assert neg["module_origins"]["uribus"] == "repo-src"
     assert neg["module_origins"]["urtlog"] == "venv-or-system"
@@ -218,7 +222,7 @@ def test_cli_probe_only_reports_provenance_positive_and_negative(monkeypatch, ca
                 "apifit.mapping": "/opt/extra/apifit/mapping.py",
                 "jsonschema": "/opt/extra/jsonschema/__init__.py",
             },
-            "versions": {"uribus": "0.3.0", "uritime-urtlog": "0.4.3", "apifit": "0.4.1", "jsonschema": "4.26.0"},
+            "versions": {"uribus": expected_version, "uritime-urtlog": "0.4.3", "apifit": "0.4.1", "jsonschema": "4.26.0"},
             "query_api_profile": {"ready": True, "missing": []},
             "execution_authority": False,
             "acceptance_granted": False,
@@ -227,7 +231,7 @@ def test_cli_probe_only_reports_provenance_positive_and_negative(monkeypatch, ca
     assert run_shared_profile.main(["--probe-only"]) == 0
     pos = json.loads(capsys.readouterr().out)
     assert pos["ready"] is True
-    assert pos["source_version"] == "0.3.0"
+    assert pos["source_version"] == expected_version
     assert pos["dist_version_matches_source"] is True
     assert pos["module_origins"]["uribus"] == "repo-src"
     assert pos["query_api_profile"]["ready"] is True
