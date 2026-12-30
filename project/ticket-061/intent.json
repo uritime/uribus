@@ -1,0 +1,76 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-061",
+  "summary": "Harden nested DockURI inputSchema objects fail-closed",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-061/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json",
+    "tests/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "727f7dc9c538352928e28d1b3451096e56dbde59",
+    "targetBranch": "main",
+    "outcome": "Harden all 8 nested inputSchema object schemas in operations/dockuri.json with explicit closed properties or typed additionalProperties maps, preserving zero $ref/$recursiveRef/$dynamicRef and full runtime compatibility.",
+    "nonGoals": [
+      "Do not modify src/uribus runtime modules or dist/ release artifacts.",
+      "Do not introduce JSON Schema $ref, $recursiveRef, or $dynamicRef."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Close fixed-structure nested inputSchema objects with explicit properties and additionalProperties: false; use typed additionalProperties maps only where open metadata/producer envelopes are required by runtime.",
+      "components": [
+        {
+          "name": "dockuri-manifest",
+          "paths": [
+            "operations/dockuri.json",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the commit modifying operations/dockuri.json and tests/test_dockuri_manifest.py."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 .venv/bin/pytest -q",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh",
+          "PYTHONDONTWRITEBYTECODE=1 wellman check"
+        ],
+        "evidence": "All tests pass including recursive inputSchema+outputSchema closure and zero-$ref guards; GOV-PASS; wellman check reports 0 errors."
+      }
+    ]
+  }
+}

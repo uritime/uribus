@@ -403,7 +403,7 @@ class UribusDockuriManifestTests(unittest.TestCase):
         with self.assertRaises(err_types):
             _validate_schema({**ta_ready, "extra": True}, ta_schema)
 
-    def test_all_output_schemas_are_recursively_closed(self) -> None:
+    def test_all_schemas_are_recursively_closed(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)
         issues: list[str] = []
 
@@ -435,9 +435,53 @@ class UribusDockuriManifestTests(unittest.TestCase):
                     _scan(branch, f"{path}.{branch_key}[{idx}]")
 
         for op in manifest["operations"]:
+            _scan(op["inputSchema"], f"{op['id']}.inputSchema")
             _scan(op["outputSchema"], f"{op['id']}.outputSchema")
 
         self.assertEqual(issues, [])
+
+    def test_nested_input_schemas_reject_unknown_keys_where_closed(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        by_id = {op["id"]: op for op in manifest["operations"]}
+        err_types = _validation_error_types()
+
+        # prepare_query & query_request reject unknown filter keys
+        pq_in = by_id["prepare_query"]["inputSchema"]
+        _validate_schema({"arguments": {"runId": "r-1", "limit": 10}}, pq_in)
+        with self.assertRaises(err_types):
+            _validate_schema({"arguments": {"unknown_filter": "x"}}, pq_in)
+
+        # validate_reference rejects unknown fields
+        vr_in = by_id["validate_reference"]["inputSchema"]
+        valid_ref = {
+            "schema": "uritime.uribus.reference-contract/v1",
+            "kind": "PLAN",
+            "ref_id": "ref-plan-001",
+            "scope": "tenant:acme/proj:demo",
+            "owner_actor": "agent:owner",
+            "revision": "a" * 40,
+            "digest": "sha256:" + "b" * 64,
+            "idempotency_key": "idem-plan-001",
+            "retention_class": "plan_ephemeral",
+        }
+        _validate_schema({"ref": valid_ref}, vr_in)
+        with self.assertRaises(err_types):
+            _validate_schema({"ref": {**valid_ref, "extra": True}}, vr_in)
+
+        # normalize_enterprise_event rejects unknown fields
+        ee_in = by_id["normalize_enterprise_event"]["inputSchema"]
+        valid_raw = {
+            "channel": "http",
+            "event_id": "ev-1",
+            "source": "adapter-a",
+            "uri": "proc://uritime-uribus/event/v1",
+            "urn": "urn:uritime:uribus:ev-1",
+            "urt": "urt:v1:2026-12-30T00:00:00Z",
+            "scope": "tenant:acme/proj:demo",
+        }
+        _validate_schema({"raw": valid_raw}, ee_in)
+        with self.assertRaises(err_types):
+            _validate_schema({"raw": {**valid_raw, "unexpected": 1}}, ee_in)
 
     def test_manifest_contains_no_json_schema_refs(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)

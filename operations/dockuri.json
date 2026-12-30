@@ -10,15 +10,113 @@
       "name": "prepare_query",
       "uri": "proc://uritime-uribus/prepare-query/v1",
       "desc": "Normalize and validate URI Bus query arguments without reading files or granting authority.",
-      "effects": ["pure"],
+      "effects": [
+        "pure"
+      ],
       "runtimeRef": "src/uribus/query_api.py:prepare_query",
-      "tags": ["uribus", "ub-01", "query"],
+      "tags": [
+        "uribus",
+        "ub-01",
+        "query"
+      ],
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["arguments"],
+        "required": [
+          "arguments"
+        ],
         "properties": {
-          "arguments": {"type": "object"}
+          "arguments": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "sql": {
+                "type": "string",
+                "minLength": 1
+              },
+              "query": {
+                "type": "string",
+                "minLength": 1
+              },
+              "run_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "runId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "stage": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ticket": {
+                "type": "string",
+                "minLength": 1
+              },
+              "repo": {
+                "type": "string",
+                "minLength": 1
+              },
+              "since": {
+                "type": "string",
+                "minLength": 1
+              },
+              "until": {
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sort": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "status": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              }
+            }
+          }
         }
       },
       "outputSchema": {
@@ -37,31 +135,71 @@
           "responseStatus"
         ],
         "properties": {
-          "schema": {"const": "apifit/fit/v1"},
-          "contractsSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-          "mode": {"type": "string", "minLength": 1},
-          "source": {"const": "uribus_query"},
-          "target": {"const": "uribus_query"},
-          "via": {"const": "mcp"},
-          "executed": {"const": false},
+          "schema": {
+            "const": "apifit/fit/v1"
+          },
+          "contractsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "mode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "const": "uribus_query"
+          },
+          "target": {
+            "const": "uribus_query"
+          },
+          "via": {
+            "const": "mcp"
+          },
+          "executed": {
+            "const": false
+          },
           "request": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["jsonrpc", "id", "method", "params"],
+            "required": [
+              "jsonrpc",
+              "id",
+              "method",
+              "params"
+            ],
             "properties": {
-              "jsonrpc": {"const": "2.0"},
-              "id": {"type": "integer"},
-              "method": {"const": "tools/call"},
+              "jsonrpc": {
+                "const": "2.0"
+              },
+              "id": {
+                "type": "integer"
+              },
+              "method": {
+                "const": "tools/call"
+              },
               "params": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["name", "arguments"],
+                "required": [
+                  "name",
+                  "arguments"
+                ],
                 "properties": {
-                  "name": {"const": "uribus_query"},
+                  "name": {
+                    "const": "uribus_query"
+                  },
                   "arguments": {
                     "type": "object",
                     "additionalProperties": {
-                      "type": ["string", "number", "integer", "boolean", "null", "array", "object"]
+                      "type": [
+                        "string",
+                        "number",
+                        "integer",
+                        "boolean",
+                        "null",
+                        "array",
+                        "object"
+                      ]
                     }
                   }
                 }
@@ -73,11 +211,22 @@
             "items": {
               "type": "object",
               "additionalProperties": {
-                "type": ["string", "number", "integer", "boolean", "null", "array", "object"]
+                "type": [
+                  "string",
+                  "number",
+                  "integer",
+                  "boolean",
+                  "null",
+                  "array",
+                  "object"
+                ]
               }
             }
           },
-          "responseStatus": {"type": "string", "minLength": 1}
+          "responseStatus": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
@@ -86,85 +235,282 @@
       "name": "query_request",
       "uri": "proc://uritime-uribus/query-request/v1",
       "desc": "Execute a bounded read-only URI Bus record query over explicitly specified JSONL paths.",
-      "effects": ["read"],
+      "effects": [
+        "read"
+      ],
       "runtimeRef": "src/uribus/query_api.py:query_request",
-      "tags": ["uribus", "ub-01", "readback"],
+      "tags": [
+        "uribus",
+        "ub-01",
+        "readback"
+      ],
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["paths", "arguments"],
+        "required": [
+          "paths",
+          "arguments"
+        ],
         "properties": {
-          "paths": {"type": "array", "items": {"type": "string"}},
-          "arguments": {"type": "object"}
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "arguments": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "sql": {
+                "type": "string",
+                "minLength": 1
+              },
+              "query": {
+                "type": "string",
+                "minLength": 1
+              },
+              "run_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "runId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "stage": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ticket": {
+                "type": "string",
+                "minLength": 1
+              },
+              "repo": {
+                "type": "string",
+                "minLength": 1
+              },
+              "since": {
+                "type": "string",
+                "minLength": 1
+              },
+              "until": {
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sort": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "status": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              }
+            }
+          }
         }
       },
       "outputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["rows", "plan", "engine", "record_count"],
+        "required": [
+          "rows",
+          "plan",
+          "engine",
+          "record_count"
+        ],
         "properties": {
           "rows": {
             "type": "array",
             "items": {
               "type": "object",
               "additionalProperties": {
-                "type": ["string", "number", "integer", "boolean", "null"]
+                "type": [
+                  "string",
+                  "number",
+                  "integer",
+                  "boolean",
+                  "null"
+                ]
               }
             }
           },
           "plan": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["raw", "select", "source", "where", "group_by", "order_by", "limit"],
+            "required": [
+              "raw",
+              "select",
+              "source",
+              "where",
+              "group_by",
+              "order_by",
+              "limit"
+            ],
             "properties": {
-              "raw": {"type": "string"},
+              "raw": {
+                "type": "string"
+              },
               "select": {
                 "type": "array",
                 "items": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["expression", "alias", "aggregate", "argument", "star"],
+                  "required": [
+                    "expression",
+                    "alias",
+                    "aggregate",
+                    "argument",
+                    "star"
+                  ],
                   "properties": {
-                    "expression": {"type": "string"},
-                    "alias": {"type": "string"},
-                    "aggregate": {"type": ["string", "null"]},
-                    "argument": {"type": ["string", "null"]},
-                    "star": {"type": "boolean"}
+                    "expression": {
+                      "type": "string"
+                    },
+                    "alias": {
+                      "type": "string"
+                    },
+                    "aggregate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "argument": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "star": {
+                      "type": "boolean"
+                    }
                   }
                 }
               },
-              "source": {"type": ["string", "null"]},
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "where": {
-                "type": ["array", "null"],
+                "type": [
+                  "array",
+                  "null"
+                ],
                 "items": {
                   "anyOf": [
-                    {"type": ["string", "number", "integer", "boolean", "null"]},
+                    {
+                      "type": [
+                        "string",
+                        "number",
+                        "integer",
+                        "boolean",
+                        "null"
+                      ]
+                    },
                     {
                       "type": "object",
                       "additionalProperties": {
-                        "type": ["string", "number", "integer", "boolean", "null"]
+                        "type": [
+                          "string",
+                          "number",
+                          "integer",
+                          "boolean",
+                          "null"
+                        ]
                       }
                     },
                     {
                       "type": "array",
                       "items": {
                         "anyOf": [
-                          {"type": ["string", "number", "integer", "boolean", "null"]},
+                          {
+                            "type": [
+                              "string",
+                              "number",
+                              "integer",
+                              "boolean",
+                              "null"
+                            ]
+                          },
                           {
                             "type": "object",
                             "additionalProperties": {
-                              "type": ["string", "number", "integer", "boolean", "null"]
+                              "type": [
+                                "string",
+                                "number",
+                                "integer",
+                                "boolean",
+                                "null"
+                              ]
                             }
                           },
                           {
                             "type": "array",
                             "items": {
                               "anyOf": [
-                                {"type": ["string", "number", "integer", "boolean", "null"]},
+                                {
+                                  "type": [
+                                    "string",
+                                    "number",
+                                    "integer",
+                                    "boolean",
+                                    "null"
+                                  ]
+                                },
                                 {
                                   "type": "object",
                                   "additionalProperties": {
-                                    "type": ["string", "number", "integer", "boolean", "null"]
+                                    "type": [
+                                      "string",
+                                      "number",
+                                      "integer",
+                                      "boolean",
+                                      "null"
+                                    ]
                                   }
                                 }
                               ]
@@ -176,22 +522,55 @@
                   ]
                 }
               },
-              "group_by": {"type": "array", "items": {"type": "string"}},
+              "group_by": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
               "order_by": {
                 "type": "array",
                 "items": {
                   "type": "array",
-                  "prefixItems": [{"type": "string"}, {"type": "boolean"}],
-                  "items": {"type": ["string", "boolean"]},
+                  "prefixItems": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ],
+                  "items": {
+                    "type": [
+                      "string",
+                      "boolean"
+                    ]
+                  },
                   "minItems": 2,
                   "maxItems": 2
                 }
               },
-              "limit": {"type": ["integer", "null"], "minimum": 0}
+              "limit": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
             }
           },
-          "engine": {"type": "string", "enum": ["sqlite", "duckdb", "clickhouse"]},
-          "record_count": {"type": "integer", "minimum": 0}
+          "engine": {
+            "type": "string",
+            "enum": [
+              "sqlite",
+              "duckdb",
+              "clickhouse"
+            ]
+          },
+          "record_count": {
+            "type": "integer",
+            "minimum": 0
+          }
         }
       }
     },
@@ -200,15 +579,98 @@
       "name": "validate_reference",
       "uri": "proc://uritime-uribus/validate-reference/v1",
       "desc": "Validate a URI Bus cross-system reference object fail-closed without mutating state.",
-      "effects": ["pure"],
+      "effects": [
+        "pure"
+      ],
       "runtimeRef": "src/uribus/reference_contract.py:validate_reference",
-      "tags": ["uribus", "ub-02", "reference"],
+      "tags": [
+        "uribus",
+        "ub-02",
+        "reference"
+      ],
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["ref"],
+        "required": [
+          "ref"
+        ],
         "properties": {
-          "ref": {"type": "object"}
+          "ref": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schema",
+              "kind",
+              "ref_id",
+              "scope",
+              "owner_actor",
+              "revision",
+              "digest",
+              "idempotency_key",
+              "retention_class"
+            ],
+            "properties": {
+              "schema": {
+                "const": "uritime.uribus.reference-contract/v1"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "PLAN",
+                  "LOG"
+                ]
+              },
+              "ref_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "scope": {
+                "type": "string",
+                "minLength": 1
+              },
+              "owner_actor": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision": {
+                "type": "string",
+                "pattern": "^(?:[0-9a-f]{40}|sha256:[0-9a-f]{64})$"
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "idempotency_key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "vault_tier": {
+                "const": "restricted"
+              },
+              "retention_class": {
+                "type": "string",
+                "enum": [
+                  "plan_ephemeral",
+                  "audit_immutable",
+                  "restricted_vault"
+                ]
+              },
+              "arguments": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "integer",
+                    "boolean",
+                    "null",
+                    "array",
+                    "object"
+                  ]
+                }
+              }
+            }
+          }
         }
       },
       "outputSchema": {
@@ -226,20 +688,63 @@
           "retention_class"
         ],
         "properties": {
-          "schema": {"const": "uritime.uribus.reference-contract/v1"},
-          "kind": {"type": "string", "enum": ["PLAN", "LOG"]},
-          "ref_id": {"type": "string", "minLength": 1},
-          "scope": {"type": "string", "minLength": 1},
-          "owner_actor": {"type": "string", "minLength": 1},
-          "revision": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|sha256:[0-9a-f]{64})$"},
-          "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
-          "idempotency_key": {"type": "string", "minLength": 1},
-          "vault_tier": {"const": "restricted"},
-          "retention_class": {"type": "string", "enum": ["plan_ephemeral", "audit_immutable", "restricted_vault"]},
+          "schema": {
+            "const": "uritime.uribus.reference-contract/v1"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PLAN",
+              "LOG"
+            ]
+          },
+          "ref_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1
+          },
+          "owner_actor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{40}|sha256:[0-9a-f]{64})$"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "vault_tier": {
+            "const": "restricted"
+          },
+          "retention_class": {
+            "type": "string",
+            "enum": [
+              "plan_ephemeral",
+              "audit_immutable",
+              "restricted_vault"
+            ]
+          },
           "arguments": {
             "type": "object",
             "additionalProperties": {
-              "type": ["string", "number", "integer", "boolean", "null", "array", "object"]
+              "type": [
+                "string",
+                "number",
+                "integer",
+                "boolean",
+                "null",
+                "array",
+                "object"
+              ]
             }
           }
         }
@@ -250,27 +755,181 @@
       "name": "check_registry_contract",
       "uri": "proc://uritime-uribus/check-registry-contract/v1",
       "desc": "Check URI Bus registry capability entries against the contract read-only.",
-      "effects": ["pure"],
+      "effects": [
+        "pure"
+      ],
       "runtimeRef": "src/uribus/registry_contract.py:check_registry_contract",
-      "tags": ["uribus", "ub-02", "registry"],
+      "tags": [
+        "uribus",
+        "ub-02",
+        "registry"
+      ],
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["entries"],
+        "required": [
+          "entries"
+        ],
         "properties": {
-          "entries": {"type": "array", "items": {"type": "object"}}
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "uri",
+                "runtime",
+                "language",
+                "target"
+              ],
+              "properties": {
+                "uri": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "runtime": {
+                  "type": "string",
+                  "enum": [
+                    "dockuri",
+                    "paxlet",
+                    "taskand",
+                    "python",
+                    "file",
+                    "http"
+                  ]
+                },
+                "language": {
+                  "type": "string",
+                  "enum": [
+                    "python",
+                    "node",
+                    "rust",
+                    "shell",
+                    "service"
+                  ]
+                },
+                "target": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "effects": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required_permissions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "version": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "parameters": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "string",
+                          "integer",
+                          "number",
+                          "boolean",
+                          "object",
+                          "array"
+                        ]
+                      },
+                      "required": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                },
+                "metadata": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "string",
+                      "number",
+                      "integer",
+                      "boolean",
+                      "null",
+                      "array",
+                      "object"
+                    ]
+                  }
+                },
+                "proposal_only": {
+                  "type": "boolean"
+                },
+                "advisory_permissions": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "admission_owner": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
         }
       },
       "outputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["schema", "ok", "entry_count", "uris", "errors"],
+        "required": [
+          "schema",
+          "ok",
+          "entry_count",
+          "uris",
+          "errors"
+        ],
         "properties": {
-          "schema": {"const": "uritime.uribus.registry-contract/v1"},
-          "ok": {"type": "boolean"},
-          "entry_count": {"type": "integer", "minimum": 0},
-          "uris": {"type": "array", "items": {"type": "string", "minLength": 1}},
-          "errors": {"type": "array", "items": {"type": "string"}}
+          "schema": {
+            "const": "uritime.uribus.registry-contract/v1"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "entry_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "uris": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       }
     },
@@ -279,15 +938,93 @@
       "name": "normalize_enterprise_event",
       "uri": "proc://uritime-uribus/normalize-enterprise-event/v1",
       "desc": "Normalize a raw enterprise/I/O event payload without mutating stores or granting authority.",
-      "effects": ["pure"],
+      "effects": [
+        "pure"
+      ],
       "runtimeRef": "src/uribus/enterprise_events.py:normalize_enterprise_event",
-      "tags": ["uribus", "ub-03", "events"],
+      "tags": [
+        "uribus",
+        "ub-03",
+        "events"
+      ],
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["raw"],
+        "required": [
+          "raw"
+        ],
         "properties": {
-          "raw": {"type": "object"}
+          "raw": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "channel",
+              "event_id",
+              "source",
+              "uri",
+              "urn",
+              "urt",
+              "scope"
+            ],
+            "properties": {
+              "channel": {
+                "type": "string",
+                "enum": [
+                  "ble_usb",
+                  "device",
+                  "erp_crm",
+                  "file",
+                  "http",
+                  "mqtt",
+                  "stt_ocr"
+                ]
+              },
+              "event_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uri": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9+.-]*://.+$"
+              },
+              "urn": {
+                "type": "string",
+                "pattern": "^urn:.+$"
+              },
+              "urt": {
+                "type": "string",
+                "pattern": "^urt:v1:.+$"
+              },
+              "scope": {
+                "type": "string",
+                "minLength": 1
+              },
+              "corrects": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "metadata": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "integer",
+                    "boolean",
+                    "null",
+                    "array",
+                    "object"
+                  ]
+                }
+              }
+            }
+          }
         }
       },
       "outputSchema": {
@@ -309,27 +1046,76 @@
           "digest"
         ],
         "properties": {
-          "schema": {"const": "uritime.uribus.enterprise-event/v2"},
-          "event_id": {"type": "string", "minLength": 1},
+          "schema": {
+            "const": "uritime.uribus.enterprise-event/v2"
+          },
+          "event_id": {
+            "type": "string",
+            "minLength": 1
+          },
           "channel": {
             "type": "string",
-            "enum": ["ble_usb", "device", "erp_crm", "file", "http", "mqtt", "stt_ocr"]
+            "enum": [
+              "ble_usb",
+              "device",
+              "erp_crm",
+              "file",
+              "http",
+              "mqtt",
+              "stt_ocr"
+            ]
           },
-          "source": {"type": "string", "minLength": 1},
-          "uri": {"type": "string", "pattern": "^[a-z][a-z0-9+.-]*://.+$"},
-          "urn": {"type": "string", "pattern": "^urn:.+$"},
-          "urt": {"type": "string", "pattern": "^urt:v1:.+$"},
-          "scope": {"type": "string", "minLength": 1},
-          "corrects": {"type": ["string", "null"]},
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uri": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9+.-]*://.+$"
+          },
+          "urn": {
+            "type": "string",
+            "pattern": "^urn:.+$"
+          },
+          "urt": {
+            "type": "string",
+            "pattern": "^urt:v1:.+$"
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1
+          },
+          "corrects": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "metadata": {
             "type": "object",
             "additionalProperties": {
-              "type": ["string", "number", "integer", "boolean", "null", "array", "object"]
+              "type": [
+                "string",
+                "number",
+                "integer",
+                "boolean",
+                "null",
+                "array",
+                "object"
+              ]
             }
           },
-          "secrets_checked": {"const": true},
-          "idempotency_key": {"type": "string", "pattern": "^enterprise-[0-9a-f]{64}$"},
-          "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+          "secrets_checked": {
+            "const": true
+          },
+          "idempotency_key": {
+            "type": "string",
+            "pattern": "^enterprise-[0-9a-f]{64}$"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
         }
       }
     },
@@ -338,18 +1124,139 @@
       "name": "build_evidence_metadata_view",
       "uri": "proc://uritime-uribus/build-evidence-metadata-view/v1",
       "desc": "Normalize metadata-only evidence records into a deterministic read-only interoperability view with scope isolation, freshness bounds, ambiguity detection, and hygiene rejection without granting authority.",
-      "effects": ["pure"],
+      "effects": [
+        "pure"
+      ],
       "runtimeRef": "src/uribus/evidence_view.py:build_evidence_metadata_view",
-      "tags": ["uribus", "evidence-view", "interoperability", "r679"],
+      "tags": [
+        "uribus",
+        "evidence-view",
+        "interoperability",
+        "r679"
+      ],
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["records"],
+        "required": [
+          "records"
+        ],
         "properties": {
-          "records": {"type": "array", "items": {"type": "object"}},
-          "allowed_scopes": {"type": ["array", "null"], "items": {"type": "string"}},
-          "as_of": {"type": ["string", "null"]},
-          "max_age_hours": {"type": ["number", "null"], "exclusiveMinimum": 0}
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "source_identity",
+                "schema_version",
+                "uri_namespace",
+                "scope",
+                "qualification_state"
+              ],
+              "properties": {
+                "source_identity": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "schema_version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uri_namespace": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "observed_revision": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "scope": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "qualification_state": {
+                  "type": "string",
+                  "enum": [
+                    "declared",
+                    "source_tested",
+                    "native_tested",
+                    "unknown_or_not_run",
+                    "independent_acceptance"
+                  ]
+                },
+                "evidence_digest": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "observed_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "missing_capabilities": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "producer": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "independent_verifier": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "authority": {
+                  "type": "string"
+                },
+                "grants_execution_authority": {
+                  "type": "boolean"
+                },
+                "execution_allowed": {
+                  "type": "boolean"
+                },
+                "acceptance_granted": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "allowed_scopes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "as_of": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max_age_hours": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          }
         }
       },
       "outputSchema": {
@@ -376,17 +1283,46 @@
           "view_digest"
         ],
         "properties": {
-          "schema": {"const": "uritime.uribus.evidence-metadata-view/v1"},
-          "authority": {"const": "observation_only_no_execution_grant"},
-          "grants_execution_authority": {"const": false},
-          "execution_allowed": {"const": false},
-          "auto_import": {"const": false},
-          "acceptance_granted": {"const": false},
-          "production_gate": {"const": "HOLD"},
-          "valid": {"type": "boolean"},
-          "status": {"type": "string", "enum": ["READY", "HOLD", "FAIL"]},
-          "entry_count": {"type": "integer", "minimum": 0},
-          "excluded_scope_count": {"type": "integer", "minimum": 0},
+          "schema": {
+            "const": "uritime.uribus.evidence-metadata-view/v1"
+          },
+          "authority": {
+            "const": "observation_only_no_execution_grant"
+          },
+          "grants_execution_authority": {
+            "const": false
+          },
+          "execution_allowed": {
+            "const": false
+          },
+          "auto_import": {
+            "const": false
+          },
+          "acceptance_granted": {
+            "const": false
+          },
+          "production_gate": {
+            "const": "HOLD"
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "HOLD",
+              "FAIL"
+            ]
+          },
+          "entry_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "excluded_scope_count": {
+            "type": "integer",
+            "minimum": 0
+          },
           "counts_by_state": {
             "type": "object",
             "additionalProperties": false,
@@ -398,26 +1334,69 @@
               "independent_acceptance"
             ],
             "properties": {
-              "declared": {"type": "integer", "minimum": 0},
-              "source_tested": {"type": "integer", "minimum": 0},
-              "native_tested": {"type": "integer", "minimum": 0},
-              "unknown_or_not_run": {"type": "integer", "minimum": 0},
-              "independent_acceptance": {"type": "integer", "minimum": 0}
+              "declared": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "source_tested": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "native_tested": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unknown_or_not_run": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "independent_acceptance": {
+                "type": "integer",
+                "minimum": 0
+              }
             }
           },
           "counts_by_freshness": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["fresh", "stale", "unknown"],
+            "required": [
+              "fresh",
+              "stale",
+              "unknown"
+            ],
             "properties": {
-              "fresh": {"type": "integer", "minimum": 0},
-              "stale": {"type": "integer", "minimum": 0},
-              "unknown": {"type": "integer", "minimum": 0}
+              "fresh": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "stale": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unknown": {
+                "type": "integer",
+                "minimum": 0
+              }
             }
           },
-          "ambiguous_mappings": {"type": "array", "items": {"type": "string"}},
-          "missing_capabilities": {"type": "array", "items": {"type": "string"}},
-          "findings": {"type": "array", "items": {"type": "string"}},
+          "ambiguous_mappings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "missing_capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "entries": {
             "type": "array",
             "items": {
@@ -435,11 +1414,28 @@
                 "evidence_digest"
               ],
               "properties": {
-                "source_identity": {"type": "string", "minLength": 1},
-                "schema_version": {"type": "string", "minLength": 1},
-                "uri_namespace": {"type": "string", "minLength": 1},
-                "observed_revision": {"type": ["string", "null"]},
-                "scope": {"type": "string", "minLength": 1},
+                "source_identity": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "schema_version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uri_namespace": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "observed_revision": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "scope": {
+                  "type": "string",
+                  "minLength": 1
+                },
                 "qualification_state": {
                   "type": "string",
                   "enum": [
@@ -450,13 +1446,33 @@
                     "independent_acceptance"
                   ]
                 },
-                "freshness": {"type": "string", "enum": ["fresh", "stale", "unknown"]},
-                "missing_capabilities": {"type": "array", "items": {"type": "string"}},
-                "evidence_digest": {"type": ["string", "null"]}
+                "freshness": {
+                  "type": "string",
+                  "enum": [
+                    "fresh",
+                    "stale",
+                    "unknown"
+                  ]
+                },
+                "missing_capabilities": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "evidence_digest": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
               }
             }
           },
-          "view_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+          "view_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
         }
       }
     },
@@ -465,17 +1481,350 @@
       "name": "correlate_task_attribution",
       "uri": "proc://uritime-uribus/correlate-task-attribution/v1",
       "desc": "Correlate URI Bus records to canonical tickets strictly via authoritative producer/receipt identity keys without heuristic inference, distinguishing invalid, unbound, ambiguous, and attributed records without granting authority.",
-      "effects": ["pure"],
+      "effects": [
+        "pure"
+      ],
       "runtimeRef": "src/uribus/task_attribution.py:correlate_task_attribution",
-      "tags": ["uribus", "g12", "task-attribution", "receipt-correlation", "r683"],
+      "tags": [
+        "uribus",
+        "g12",
+        "task-attribution",
+        "receipt-correlation",
+        "r683"
+      ],
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["records"],
+        "required": [
+          "records"
+        ],
         "properties": {
-          "records": {"type": "array", "items": {"type": "object"}},
-          "receipts": {"type": ["array", "null"], "items": {"type": "object"}},
-          "allowed_scopes": {"type": ["array", "null"], "items": {"type": "string"}}
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "event_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "record_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "command_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "parent_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "causation_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "scope": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "scope_uri": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ticket_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ticket": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "assigned_ticket_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "receipt_digest": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "digest": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "proposal_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "proposal": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "dedupe_key": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "dedupe": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "metadata": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "string",
+                      "number",
+                      "integer",
+                      "boolean",
+                      "null",
+                      "array",
+                      "object"
+                    ]
+                  }
+                },
+                "receipt": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "string",
+                      "number",
+                      "integer",
+                      "boolean",
+                      "null",
+                      "array",
+                      "object"
+                    ]
+                  }
+                },
+                "canonical": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "string",
+                      "number",
+                      "integer",
+                      "boolean",
+                      "null",
+                      "array",
+                      "object"
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "integer",
+                  "boolean",
+                  "null",
+                  "array",
+                  "object"
+                ]
+              }
+            }
+          },
+          "receipts": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "event_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "record_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "command_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "parent_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "causation_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "scope": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "scope_uri": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ticket_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ticket": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "assigned_ticket_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "receipt_digest": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "digest": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "proposal_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "proposal": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "dedupe_key": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "dedupe": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "metadata": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "string",
+                      "number",
+                      "integer",
+                      "boolean",
+                      "null",
+                      "array",
+                      "object"
+                    ]
+                  }
+                },
+                "receipt": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "string",
+                      "number",
+                      "integer",
+                      "boolean",
+                      "null",
+                      "array",
+                      "object"
+                    ]
+                  }
+                },
+                "canonical": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "string",
+                      "number",
+                      "integer",
+                      "boolean",
+                      "null",
+                      "array",
+                      "object"
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "integer",
+                  "boolean",
+                  "null",
+                  "array",
+                  "object"
+                ]
+              }
+            }
+          },
+          "allowed_scopes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
         }
       },
       "outputSchema": {
@@ -505,22 +1854,69 @@
           "view_digest"
         ],
         "properties": {
-          "schema": {"const": "uritime.uribus.task-attribution/v1"},
-          "authority": {"const": "observation_only_no_execution_grant"},
-          "grants_execution_authority": {"const": false},
-          "execution_allowed": {"const": false},
-          "auto_import": {"const": false},
-          "acceptance_granted": {"const": false},
-          "production_gate": {"const": "HOLD"},
-          "heuristic_inference_used": {"const": false},
-          "valid": {"type": "boolean"},
-          "status": {"type": "string", "enum": ["READY", "HOLD", "FAIL"]},
-          "record_count": {"type": "integer", "minimum": 0},
-          "excluded_scope_count": {"type": "integer", "minimum": 0},
-          "receipt_count": {"type": "integer", "minimum": 0},
-          "invalid_receipt_count": {"type": "integer", "minimum": 0},
-          "attributed_count": {"type": "integer", "minimum": 0},
-          "attribution_ratio": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+          "schema": {
+            "const": "uritime.uribus.task-attribution/v1"
+          },
+          "authority": {
+            "const": "observation_only_no_execution_grant"
+          },
+          "grants_execution_authority": {
+            "const": false
+          },
+          "execution_allowed": {
+            "const": false
+          },
+          "auto_import": {
+            "const": false
+          },
+          "acceptance_granted": {
+            "const": false
+          },
+          "production_gate": {
+            "const": "HOLD"
+          },
+          "heuristic_inference_used": {
+            "const": false
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "HOLD",
+              "FAIL"
+            ]
+          },
+          "record_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "excluded_scope_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "receipt_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "invalid_receipt_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "attributed_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "attribution_ratio": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
           "counts_by_status": {
             "type": "object",
             "additionalProperties": false,
@@ -532,15 +1928,40 @@
               "invalid"
             ],
             "properties": {
-              "attributed_direct": {"type": "integer", "minimum": 0},
-              "attributed_by_receipt": {"type": "integer", "minimum": 0},
-              "unbound": {"type": "integer", "minimum": 0},
-              "ambiguous": {"type": "integer", "minimum": 0},
-              "invalid": {"type": "integer", "minimum": 0}
+              "attributed_direct": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "attributed_by_receipt": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unbound": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ambiguous": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "invalid": {
+                "type": "integer",
+                "minimum": 0
+              }
             }
           },
-          "first_unattributed_record_id": {"type": ["string", "null"]},
-          "findings": {"type": "array", "items": {"type": "string"}},
+          "first_unattributed_record_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "entries": {
             "type": "array",
             "items": {
@@ -560,12 +1981,40 @@
                 "matched_receipt_count"
               ],
               "properties": {
-                "record_id": {"type": "string", "minLength": 1},
-                "event_id": {"type": ["string", "null"]},
-                "command_id": {"type": ["string", "null"]},
-                "parent_id": {"type": ["string", "null"]},
-                "causation_id": {"type": ["string", "null"]},
-                "scope": {"type": ["string", "null"]},
+                "record_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "event_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "command_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "parent_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "causation_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "scope": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "attribution_status": {
                   "type": "string",
                   "enum": [
@@ -585,13 +2034,29 @@
                     "none"
                   ]
                 },
-                "ticket_id": {"type": ["string", "null"]},
-                "matched_join_keys": {"type": "array", "items": {"type": "string"}},
-                "matched_receipt_count": {"type": "integer", "minimum": 0}
+                "ticket_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "matched_join_keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "matched_receipt_count": {
+                  "type": "integer",
+                  "minimum": 0
+                }
               }
             }
           },
-          "view_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+          "view_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
         }
       }
     }
