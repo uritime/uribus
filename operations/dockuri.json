@@ -58,12 +58,25 @@
                 "required": ["name", "arguments"],
                 "properties": {
                   "name": {"const": "uribus_query"},
-                  "arguments": {"type": "object"}
+                  "arguments": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": ["string", "number", "integer", "boolean", "null", "array", "object"]
+                    }
+                  }
                 }
               }
             }
           },
-          "fields": {"type": "array", "items": {"type": "object"}},
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": ["string", "number", "integer", "boolean", "null", "array", "object"]
+              }
+            }
+          },
           "responseStatus": {"type": "string", "minLength": 1}
         }
       }
@@ -90,18 +103,90 @@
         "additionalProperties": false,
         "required": ["rows", "plan", "engine", "record_count"],
         "properties": {
-          "rows": {"type": "array", "items": {"type": "object"}},
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": ["string", "number", "integer", "boolean", "null"]
+              }
+            }
+          },
           "plan": {
             "type": "object",
             "additionalProperties": false,
             "required": ["raw", "select", "source", "where", "group_by", "order_by", "limit"],
             "properties": {
               "raw": {"type": "string"},
-              "select": {"type": "array", "items": {"type": "object"}},
+              "select": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["expression", "alias", "aggregate", "argument", "star"],
+                  "properties": {
+                    "expression": {"type": "string"},
+                    "alias": {"type": "string"},
+                    "aggregate": {"type": ["string", "null"]},
+                    "argument": {"type": ["string", "null"]},
+                    "star": {"type": "boolean"}
+                  }
+                }
+              },
               "source": {"type": ["string", "null"]},
-              "where": {"type": ["array", "null"]},
+              "where": {
+                "type": ["array", "null"],
+                "items": {
+                  "anyOf": [
+                    {"type": ["string", "number", "integer", "boolean", "null"]},
+                    {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": ["string", "number", "integer", "boolean", "null"]
+                      }
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {"type": ["string", "number", "integer", "boolean", "null"]},
+                          {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": ["string", "number", "integer", "boolean", "null"]
+                            }
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {"type": ["string", "number", "integer", "boolean", "null"]},
+                                {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": ["string", "number", "integer", "boolean", "null"]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
               "group_by": {"type": "array", "items": {"type": "string"}},
-              "order_by": {"type": "array", "items": {"type": "array"}},
+              "order_by": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "prefixItems": [{"type": "string"}, {"type": "boolean"}],
+                  "items": {"type": ["string", "boolean"]},
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              },
               "limit": {"type": ["integer", "null"], "minimum": 0}
             }
           },
@@ -151,7 +236,12 @@
           "idempotency_key": {"type": "string", "minLength": 1},
           "vault_tier": {"const": "restricted"},
           "retention_class": {"type": "string", "enum": ["plan_ephemeral", "audit_immutable", "restricted_vault"]},
-          "arguments": {"type": "object"}
+          "arguments": {
+            "type": "object",
+            "additionalProperties": {
+              "type": ["string", "number", "integer", "boolean", "null", "array", "object"]
+            }
+          }
         }
       }
     },
@@ -231,7 +321,12 @@
           "urt": {"type": "string", "pattern": "^urt:v1:.+$"},
           "scope": {"type": "string", "minLength": 1},
           "corrects": {"type": ["string", "null"]},
-          "metadata": {"type": "object"},
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {
+              "type": ["string", "number", "integer", "boolean", "null", "array", "object"]
+            }
+          },
           "secrets_checked": {"const": true},
           "idempotency_key": {"type": "string", "pattern": "^enterprise-[0-9a-f]{64}$"},
           "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}

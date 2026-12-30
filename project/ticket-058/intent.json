@@ -1,0 +1,84 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-058",
+  "summary": "Recursively close all nested outputSchemas in operations/dockuri.json and enforce closure in tests",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-058/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json",
+    "tests/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "75b77ea445f72cee872056432ff39596d94d5b34",
+    "targetBranch": "main",
+    "outcome": "Recursively close all 7 nested open objects/untyped arrays plus plan.where across all 6 operations in operations/dockuri.json and add permanent test_all_output_schemas_are_recursively_closed regression guard in tests/test_dockuri_manifest.py.",
+    "nonGoals": [
+      "Modifying src/uribus/* runtime behavior or adding dependencies.",
+      "Granting execution, import, or acceptance authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Tighten nested DockURI outputSchemas to closed object or typed-value-map definitions matching live SelectItem, QueryPlan, arguments, and metadata contracts, and guard with a recursive unit test.",
+      "components": [
+        {
+          "name": "uribus-dockuri-manifest",
+          "paths": [
+            "operations/dockuri.json",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Tighten nested outputSchema contracts for prepare_query, query_request, validate_reference, and normalize_enterprise_event in operations/dockuri.json."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python -m pytest -q"
+        ],
+        "evidence": "Full pytest suite passes including test_all_output_schemas_are_recursively_closed and live query_paths select/where/order_by validation."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh --actor agent",
+          "PYTHONDONTWRITEBYTECODE=1 wellman check"
+        ],
+        "evidence": "Managed checks report zero errors and CoTutorial repo-registry reports 6/6 closed."
+      }
+    ]
+  }
+}
