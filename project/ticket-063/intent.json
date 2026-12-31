@@ -1,0 +1,99 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-063",
+  "summary": "FBB-12 Correlate and replay synthetic Booking Bridge events",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-063/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/booking.py",
+    "tests/test_booking.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "93e7d798286f763b9b311d68b3a8f3049fa22e72",
+    "targetBranch": "main",
+    "outcome": "Correlate synthetic booking state, outbox position and three opaque identifiers across restart and replay.",
+    "nonGoals": [
+      "No network, persistence outside the standard JSONL reader and writer, source acknowledgement, release, or clinical operations."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 22,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Use the standard record builder and normalized readers. Rebuild the projection from a complete ordered synthetic ledger.",
+      "components": [
+        {
+          "name": "booking-events",
+          "paths": [
+            "src/uribus/booking.py",
+            "tests/test_booking.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add one optional uribus.booking Python module for the FBB-09 outbox contract (builder, projection and error). No existing SDK or DockURI changes."
+      ],
+      "dataChanges": [
+        "Optional metadata in a native log envelope for the synthetic outbox."
+      ],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the standalone booking module and its tests."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python -m pytest -q tests/test_booking.py"
+        ],
+        "evidence": "project/ticket-063/README.md"
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python -m pytest -q tests/test_booking.py"
+        ],
+        "evidence": "project/ticket-063/README.md"
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "python -m pytest -q tests/test_booking.py"
+        ],
+        "evidence": "project/ticket-063/README.md"
+      },
+      {
+        "criterion": "AC-04",
+        "commands": [
+          "python -m pytest -q tests/test_booking.py",
+          "python tests/apifit/run_shared_profile.py --full"
+        ],
+        "evidence": "project/ticket-063/README.md"
+      }
+    ]
+  }
+}
