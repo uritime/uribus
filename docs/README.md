@@ -5,6 +5,7 @@
 - [Enterprise and I/O events](information/enterprise-events.md)
 - [Plan events: priority, gaps and evidence](information/plan-events.md)
 - [Context for a URT window](information/urt-window-fetch.md)
+- [Two-node URI Bus delivery: ACK, deduplication and correlation ID (`PILOT-2N-03`, `PLF-44699`)](information/pilot-2n-delivery.md)
 
 ## Reference and Verification
 - [usage.md](usage.md)

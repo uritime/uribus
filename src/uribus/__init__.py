@@ -75,6 +75,7 @@ ADDITIVE_MODULES: tuple[str, ...] = (
     "fluctuations",
     "hil",
     "interface_parity",
+    "pilot_delivery",
     "plan_events",
     "protocols",
     "query",
