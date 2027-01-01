@@ -1,0 +1,88 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-064",
+  "summary": "Preserve exact UTC microseconds across uribus artifact replay (PLF-44570)",
+  "workstream": "integration",
+  "classification": {
+    "kind": "BUG",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-064/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/uribus/time.py",
+    "tests/test_microsecond_roundtrip.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "9dbb44c0cf601b2e4f2ebad1d5adf921aabcd7a0",
+    "targetBranch": "main",
+    "outcome": "Preserve the exact epoch microsecond when URI records move between UTC text, temporal paths and integer values. The ServiceRadar catalog checks exposed an error at 249 microseconds and at the edge of the portable integer range.",
+    "nonGoals": [
+      "No changes to wire format, persisted records, external dependencies, running services or release state."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Use exact datetime deltas for integral timestamps and keep the existing fractional input convention.",
+      "components": [
+        {
+          "name": "utc-time",
+          "paths": [
+            "src/uribus/time.py",
+            "tests/test_microsecond_roundtrip.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the conversion and its regression test together. No stored records are rewritten."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python -m pytest -q tests/test_microsecond_roundtrip.py"
+        ],
+        "evidence": "project/ticket-064/README.md"
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python -m pytest -q tests/test_microsecond_roundtrip.py"
+        ],
+        "evidence": "project/ticket-064/README.md"
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "python -m pytest -q",
+          "python -m build --wheel --no-isolation"
+        ],
+        "evidence": "project/ticket-064/README.md"
+      }
+    ]
+  }
+}
