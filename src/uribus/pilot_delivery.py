@@ -212,6 +212,10 @@ class DeliveryAck:
                 raise DeliveryContractError("confirmed ACK requires sha256: response_digest")
             if self.execution_count < 1:
                 raise DeliveryContractError("confirmed ACK requires execution_count >= 1")
+        if not isinstance(self.target_node, str):
+            raise DeliveryContractError("ACK target_node must be a string")
+        if self.production_gate != "HOLD":
+            raise DeliveryContractError("delivery ACK production_gate must be HOLD")
         if self.execution_authority is not False:
             raise DeliveryContractError("delivery ACK cannot grant execution_authority")
 
@@ -244,13 +248,13 @@ class DeliveryAck:
             request_id=str(data.get("request_id") or ""),
             correlation_id=str(data.get("correlation_id") or ""),
             idempotency_key=str(data.get("idempotency_key") or ""),
-            target_node=str(data.get("target_node") or ""),
+            target_node=data.get("target_node", ""),
             status=str(data.get("status") or ""),
             acknowledged=data.get("acknowledged"),  # type: ignore[arg-type]
             execution_count=data.get("execution_count", 0),
             response_digest=str(data.get("response_digest") or ""),
             error=data.get("error"),
-            production_gate=str(data.get("production_gate") or "HOLD"),
+            production_gate=data.get("production_gate", "HOLD"),
             execution_authority=data.get("execution_authority", False),
         )
 
@@ -521,6 +525,7 @@ class PilotNodeSender:
             ack.request_id != request.request_id
             or ack.correlation_id != request.correlation_id
             or ack.idempotency_key != request.idempotency_key
+            or ack.target_node != request.target_node
         ):
             return self._fail(request, "ACK identity mismatch")
         if not ack.acknowledged:

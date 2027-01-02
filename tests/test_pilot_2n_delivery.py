@@ -2,7 +2,9 @@
 """Isolated and two-process loopback tests for PILOT-2N-03 (PLF-44699)."""
 from __future__ import annotations
 
+import json
 import multiprocessing
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -208,6 +210,75 @@ def test_missing_or_dropped_ack_never_reports_success_and_records_dlq(tmp_path: 
         finally:
             s_bus.close()
             r_bus.close()
+
+
+@pytest.mark.parametrize("duplicate", [False, True], ids=["first", "duplicate"])
+@pytest.mark.parametrize("target", [None, "other-node", 1], ids=["missing", "different", "non-string"])
+def test_ack_requires_exact_destination_before_success(tmp_path: Path, duplicate: bool, target: object) -> None:
+    req = _sample_request(target_node="1")
+    calls = []
+
+    def handle(request: DeliveryRequest) -> dict:
+        calls.append(request.request_id)
+        return {"ok": True}
+
+    with (
+        UrtLogStore(tmp_path / "sender") as source,
+        UrtLogStore(tmp_path / "receiver") as destination,
+        closing(UriBus(source)) as source_bus,
+        closing(UriBus(destination)) as destination_bus,
+        PilotNodeReceiver(req.target_node, destination, destination_bus) as receiver,
+        DeadLetterQueue(tmp_path / "dlq.sqlite3") as dlq,
+    ):
+        sender = PilotNodeSender(req.source_node, source, source_bus, dlq=dlq)
+        first = receiver.receive(req, handler_fn=handle)
+        reply = receiver.receive(req, handler_fn=handle) if duplicate else first
+        assert reply.status == ("duplicate" if duplicate else "acknowledged")
+        payload = reply.to_dict()
+        if target is None:
+            del payload["target_node"]
+        else:
+            payload["target_node"] = target
+
+        failed = sender.deliver(req, lambda _: DeliveryAck.from_dict(payload))
+        assert failed.status == "unacknowledged"
+        assert failed.acknowledged is False
+        assert failed.ack_id == failed.response_digest == ""
+        assert failed.target_node == req.target_node
+        assert failed.production_gate == "HOLD"
+        assert failed.execution_authority is False
+        assert len(dlq.list_dead()) == 1
+
+        replay = sender.deliver(req, lambda r: receiver.receive(r, handler_fn=handle))
+        assert replay.status == "duplicate"
+        assert replay.ack_id == first.ack_id
+        assert replay.response_digest == first.response_digest
+        assert replay.execution_count == 1
+        assert len(dlq.list_dead()) == 1
+
+    assert calls == [req.request_id]
+    with (tmp_path / "sender" / "events.jsonl").open(encoding="utf-8") as events:
+        rows = [json.loads(line)["metadata"]["readings"] for line in events]
+    assert [row["delivery_status"] for row in rows] == ["sent", "unacknowledged", "sent", "duplicate"]
+    assert [row["ack_id"] for row in rows] == ["", "", "", first.ack_id]
+    assert all(row["target_node"] == req.target_node for row in rows)
+
+
+@pytest.mark.parametrize("gate", ["GO", "", None])
+def test_ack_cannot_override_production_hold(gate: str | None) -> None:
+    ack = DeliveryAck(
+        ack_id="ack-test",
+        request_id="r",
+        correlation_id="c",
+        idempotency_key="i",
+        target_node="receiver",
+        status="acknowledged",
+        acknowledged=True,
+        execution_count=1,
+        response_digest="sha256:" + "0" * 64,
+    )
+    with pytest.raises(DeliveryContractError, match="production_gate"):
+        DeliveryAck.from_dict({**ack.to_dict(), "production_gate": gate})
 
 
 def test_two_process_loopback_delivery_dedup_and_503(tmp_path: Path) -> None:
